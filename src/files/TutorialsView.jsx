@@ -6,6 +6,7 @@ import {
   Flame, Award, Code2, Network, MessagesSquare, Lightbulb,
   Cpu, Zap, Filter, ArrowUpRight
 } from "lucide-react";
+import { apiRequest } from "./apiClient";
 import "./TutorialsView.css";
 
 export const DEFAULT_TUTORIALS = [
@@ -504,6 +505,22 @@ export default function TutorialsView({
     }
   }, [initialTutorialId]);
 
+  // Sync tutorials bookmarks/likes/completions from REST API on mount
+  useEffect(() => {
+    apiRequest("/api/tutorials/state")
+      .then((data) => {
+        const hasServerState =
+          data.bookmarkedIds?.length > 0 ||
+          data.likedIds?.length > 0 ||
+          data.completedIds?.length > 0;
+        if (!hasServerState) return;
+        if (Array.isArray(data.bookmarkedIds)) setBookmarkedIds(data.bookmarkedIds);
+        if (Array.isArray(data.likedIds)) setLikedIds(data.likedIds);
+        if (Array.isArray(data.completedIds)) setCompletedIds(data.completedIds);
+      })
+      .catch(() => {});
+  }, []);
+
   // Persist bookmarks
   useEffect(() => {
     try {
@@ -536,25 +553,34 @@ export default function TutorialsView({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedTutorial]);
 
+  const syncTutorialAction = (id, action) => {
+    apiRequest(`/api/tutorials/${encodeURIComponent(id)}/${action}`, {
+      method: "POST"
+    }).catch(() => {});
+  };
+
   const toggleBookmark = (id, e) => {
     if (e) e.stopPropagation();
-    setBookmarkedIds((prev) => 
+    setBookmarkedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+    syncTutorialAction(id, "bookmark");
   };
 
   const toggleLike = (id, e) => {
     if (e) e.stopPropagation();
-    setLikedIds((prev) => 
+    setLikedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+    syncTutorialAction(id, "like");
   };
 
   const toggleCompleted = (id, e) => {
     if (e) e.stopPropagation();
-    setCompletedIds((prev) => 
+    setCompletedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+    syncTutorialAction(id, "complete");
   };
 
   const copyToClipboard = (text, idx) => {

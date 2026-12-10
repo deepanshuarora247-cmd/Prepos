@@ -19,8 +19,10 @@ import {
   Radio,
   FileCode,
   Award,
-  ChevronDown
+  ChevronDown,
+  Loader2
 } from "lucide-react";
+import { apiRequest } from "./apiClient";
 import "./SystemDesignView.css";
 
 const SYSTEM_DESIGN_TOPICS = [
@@ -140,11 +142,19 @@ export default function SystemDesignView({ onBackToDashboard }) {
     setAddedComponents((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const handleEvaluateDesign = () => {
+  const handleEvaluateDesign = async () => {
     setIsEvaluating(true);
-    setTimeout(() => {
-      setIsEvaluating(false);
-      
+    try {
+      const review = await apiRequest("/api/mock/sysdesign/review", {
+        method: "POST",
+        body: JSON.stringify({
+          topicId: activeTopic.id,
+          topicTitle: activeTopic.title,
+          components: addedComponents.map(({ id, name, type }) => ({ id, name, type }))
+        })
+      });
+      setReviewResult(review);
+    } catch {
       setReviewResult({
         score: addedComponents.length > 5 ? 88 : addedComponents.length >= 3 ? 74 : 45,
         tier: addedComponents.length > 5 ? "Production Resilient (High Availability)" : "Minimal Viable (SLA Gaps)",
@@ -160,7 +170,9 @@ export default function SystemDesignView({ onBackToDashboard }) {
           "Introduce a rate limiter middleware to mitigate crawler request spikes."
         ]
       });
-    }, 1200);
+    } finally {
+      setIsEvaluating(false);
+    }
   };
 
   return (

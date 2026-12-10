@@ -3,6 +3,7 @@ import {
   ArrowLeft, Map, CheckCircle2, Circle, Clock, Sparkles, 
   Compass, Terminal, Shield, X, BookOpen, Layers, Check, Search
 } from "lucide-react";
+import { apiRequest } from "./apiClient";
 import "./RoadmapView.css";
 
 const ROADMAP_TRACKS = [
@@ -238,6 +239,16 @@ export default function RoadmapView({ onBackToDashboard }) {
     localStorage.setItem("prepos_completed_roadmap_milestones", JSON.stringify(completedMilestones));
   }, [completedMilestones]);
 
+  useEffect(() => {
+    apiRequest("/api/roadmap/milestones")
+      .then((data) => {
+        if (data.completedMilestones && Object.keys(data.completedMilestones).length > 0) {
+          setCompletedMilestones(data.completedMilestones);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Close modals on Escape key
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -254,10 +265,16 @@ export default function RoadmapView({ onBackToDashboard }) {
   }, []);
 
   const toggleMilestone = (id) => {
-    setCompletedMilestones(prev => ({
+    const nextValue = !completedMilestones[id];
+    setCompletedMilestones((prev) => ({
       ...prev,
-      [id]: !prev[id]
+      [id]: nextValue
     }));
+
+    apiRequest(`/api/roadmap/milestones/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ completed: nextValue })
+    }).catch(() => {});
   };
 
   const currentTrack = ROADMAP_TRACKS.find(t => t.id === activeTrack);

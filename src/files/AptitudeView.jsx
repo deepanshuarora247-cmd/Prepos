@@ -19,6 +19,7 @@ import {
   Check,
   AlertCircle
 } from "lucide-react";
+import { apiRequest } from "./apiClient";
 import "./AptitudeView.css";
 
 const APTITUDE_QUESTIONS = [
@@ -126,6 +127,15 @@ export default function AptitudeView({ onBackToDashboard }) {
         setOverallAttempts(JSON.parse(saved));
       } catch (e) {}
     }
+
+    apiRequest("/api/aptitude/attempts")
+      .then((data) => {
+        if (Array.isArray(data.attempts) && data.attempts.length > 0) {
+          setOverallAttempts(data.attempts);
+          localStorage.setItem("prepos_aptitude_attempts", JSON.stringify(data.attempts));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   
@@ -248,6 +258,18 @@ export default function AptitudeView({ onBackToDashboard }) {
     const updatedAttempts = [newAttempt, ...overallAttempts].slice(0, 10);
     setOverallAttempts(updatedAttempts);
     localStorage.setItem("prepos_aptitude_attempts", JSON.stringify(updatedAttempts));
+
+    apiRequest("/api/aptitude/attempts", {
+      method: "POST",
+      body: JSON.stringify(newAttempt)
+    })
+      .then((data) => {
+        if (Array.isArray(data.attempts)) {
+          setOverallAttempts(data.attempts);
+          localStorage.setItem("prepos_aptitude_attempts", JSON.stringify(data.attempts));
+        }
+      })
+      .catch(() => {});
   };
 
   
