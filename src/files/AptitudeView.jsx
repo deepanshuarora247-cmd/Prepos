@@ -221,6 +221,544 @@ const APTITUDE_QUESTIONS = [
     options: ["$140k", "$150k", "$160k", "$180k"],
     correctIndex: 2,
     explanation: "2024 profit = 25% of $400k = $100k, so 2024 revenue = $500k.\n2025 expenses = $400k * 1.10 = $440k.\n2025 revenue = $500k * 1.20 = $600k.\n2025 profit = $600k - $440k = $160k."
+  },
+  {
+    id: 25,
+    category: "Quantitative Ability",
+    question: "What is the compound interest on $10,000 for 2 years at 10% per annum compounded annually?",
+    options: ["$2,000", "$2,100", "$2,200", "$2,210"],
+    correctIndex: 1,
+    explanation: "Amount after 2 years = 10,000 * (1 + 0.10)² = 10,000 * 1.21 = $12,100.\nCompound Interest = $12,100 - $10,000 = $2,100."
+  },
+  {
+    id: 26,
+    category: "Quantitative Ability",
+    question: "The average of 5 consecutive even numbers is 24. What is the largest of these numbers?",
+    options: ["26", "28", "30", "32"],
+    correctIndex: 1,
+    explanation: "The average of 5 consecutive even numbers is the middle (3rd) number, which is 24.\nThe numbers are 20, 22, 24, 26, 28.\nThe largest number is 28."
+  },
+  {
+    id: 27,
+    category: "Quantitative Ability",
+    question: "In how many different ways can the letters of the word 'LEADER' be arranged?",
+    options: ["180", "360", "720", "120"],
+    correctIndex: 1,
+    explanation: "The word LEADER has 6 letters in total, with the letter E repeated 2 times.\nNumber of arrangements = 6! / 2! = 720 / 2 = 360."
+  },
+  {
+    id: 28,
+    category: "Quantitative Ability",
+    question: "A 150 m long train passes a telegraph pole in 12 seconds. What is the speed of the train in km/hr?",
+    options: ["40 km/hr", "45 km/hr", "50 km/hr", "54 km/hr"],
+    correctIndex: 1,
+    explanation: "Speed in m/s = 150 / 12 = 12.5 m/s.\nConvert to km/hr = 12.5 * (18 / 5) = 45 km/hr."
+  },
+  {
+    id: 29,
+    category: "Quantitative Ability",
+    question: "A mixture of 40 liters contains milk and water in the ratio 3 : 1. How many liters of water must be added to make the ratio 2 : 1?",
+    options: ["4 liters", "5 liters", "6 liters", "8 liters"],
+    correctIndex: 1,
+    explanation: "Initial milk = (3/4) * 40 = 30 L, and water = 10 L.\nLet x liters of water be added: 30 / (10 + x) = 2 / 1 => 30 = 20 + 2x => x = 5 liters."
+  },
+  {
+    id: 30,
+    category: "Quantitative Ability",
+    question: "The LCM of two numbers is 180 and their HCF is 6. If one of the numbers is 30, what is the other number?",
+    options: ["24", "30", "36", "42"],
+    correctIndex: 2,
+    explanation: "Product of two numbers = LCM * HCF.\nOther number = (180 * 6) / 30 = 1,080 / 30 = 36."
+  },
+  {
+    id: 31,
+    category: "Quantitative Ability",
+    question: "A student scored 30% marks and failed by 15 marks. Another student scored 40% marks and got 35 marks more than the passing marks. What are the maximum marks?",
+    options: ["400", "450", "500", "600"],
+    correctIndex: 2,
+    explanation: "Difference in percentage = 40% - 30% = 10%.\nDifference in marks = 35 - (-15) = 50 marks.\nSo 10% of max marks = 50 => Maximum marks = 500."
+  },
+  {
+    id: 32,
+    category: "Logical Reasoning",
+    question: "Find the missing number in the series: 2, 6, 12, 20, 30, ?, 56.",
+    options: ["40", "42", "44", "46"],
+    correctIndex: 1,
+    explanation: "The pattern follows n * (n + 1): 1*2=2, 2*3=6, 3*4=12, 4*5=20, 5*6=30, 6*7=42, 7*8=56.\nAlternatively, consecutive differences increase by 2 (+4, +6, +8, +10, +12). Missing term = 30 + 12 = 42."
+  },
+  {
+    id: 33,
+    category: "Logical Reasoning",
+    question: "Look at the series: SCD, TEF, UGH, ?, WKL. What should replace the question mark?",
+    options: ["CMN", "UJI", "VIJ", "IJT"],
+    correctIndex: 2,
+    explanation: "The 1st letter advances alphabetically: S, T, U, V, W.\nThe 2nd and 3rd letters follow consecutive pairs: CD, EF, GH, IJ, KL.\nCombining them gives VIJ."
+  },
+  {
+    id: 34,
+    category: "Logical Reasoning",
+    question: "Pointing to a man, Priya said, 'His mother is the only daughter of my mother.' How is Priya related to the man?",
+    options: ["Aunt", "Sister", "Mother", "Daughter"],
+    correctIndex: 2,
+    explanation: "The only daughter of Priya's mother is Priya herself.\nTherefore, Priya is the man's mother."
+  },
+  {
+    id: 35,
+    category: "Logical Reasoning",
+    question: "Six friends A, B, C, D, E, and F sit in a row facing North. A is at the extreme left end. D sits to the immediate right of A. C sits between D and E, and B sits to the immediate right of E. Who sits at the extreme right end?",
+    options: ["B", "D", "E", "F"],
+    correctIndex: 3,
+    explanation: "Placing them left to right: Position 1 = A, Position 2 = D (right of A). Since C is between D and E, Position 3 = C and Position 4 = E. B is right of E, so Position 5 = B. The only person left for Position 6 (extreme right) is F."
+  },
+  {
+    id: 36,
+    category: "Logical Reasoning",
+    question: "Statements:\nI. Some servers are virtual.\nII. All virtual machines are scalable.\n\nConclusions:\n1. Some servers are scalable.\n2. All scalable systems are servers.",
+    options: [
+      "Only conclusion 1 follows",
+      "Only conclusion 2 follows",
+      "Both conclusions 1 and 2 follow",
+      "Neither conclusion follows"
+    ],
+    correctIndex: 0,
+    explanation: "Since some servers are virtual and all virtual machines are scalable, those servers must be scalable (Conclusion 1 follows). Conclusion 2 does not necessarily follow."
+  },
+  {
+    id: 37,
+    category: "Logical Reasoning",
+    question: "If 'CLOUD' is coded as 'DMPVE', how is 'STACK' coded in the same language?",
+    options: ["TUBDL", "TUBDK", "TVCEL", "SUBDL"],
+    correctIndex: 0,
+    explanation: "Each letter shifts forward by +1:\nS(+1)->T, T(+1)->U, A(+1)->B, C(+1)->D, K(+1)->L.\nResult = TUBDL."
+  },
+  {
+    id: 38,
+    category: "Logical Reasoning",
+    question: "A clock shows 4:00 PM. Through how many degrees will the hour hand rotate by 9:30 PM on the same day?",
+    options: ["150°", "160°", "165°", "180°"],
+    correctIndex: 2,
+    explanation: "Time elapsed from 4:00 PM to 9:30 PM = 5.5 hours.\nThe hour hand rotates 30° per hour.\nTotal rotation = 5.5 * 30° = 165°."
+  },
+  {
+    id: 39,
+    category: "Data Interpretation",
+    question: "A product's monthly active users grew from 50,000 in January to 65,000 in February, and then dropped by 10% in March. How many active users were there in March?",
+    options: ["55,500", "57,500", "58,500", "59,000"],
+    correctIndex: 2,
+    explanation: "February users = 65,000.\n10% drop = 65,000 * 0.10 = 6,500.\nMarch users = 65,000 - 6,500 = 58,500."
+  },
+  {
+    id: 40,
+    category: "Data Interpretation",
+    question: "A database cluster processes 900,000 queries per day: 60% are read queries, 25% are write queries, and the rest are admin queries. What is the ratio of read queries to admin queries?",
+    options: ["3 : 1", "4 : 1", "5 : 2", "12 : 5"],
+    correctIndex: 1,
+    explanation: "Admin queries share = 100% - (60% + 25%) = 15%.\nRatio of read to admin = 60% : 15% = 4 : 1."
+  },
+  {
+    id: 41,
+    category: "Data Interpretation",
+    question: "Quarterly revenues (in $M) for a tech firm were: Q1 = 12, Q2 = 15, Q3 = 18, and Q4 = 27. What percentage of the total annual revenue was generated in Q4?",
+    options: ["32.5%", "35.0%", "37.5%", "40.0%"],
+    correctIndex: 2,
+    explanation: "Total annual revenue = 12 + 15 + 18 + 27 = $72M.\nQ4 share = (27 / 72) * 100 = (3 / 8) * 100 = 37.5%."
+  },
+  {
+    id: 42,
+    category: "Data Interpretation",
+    question: "Out of 2,000 candidates who took an online coding test, 55% passed Round 1, and 40% of those who passed Round 1 cleared Round 2. How many candidates cleared Round 2?",
+    options: ["380", "420", "440", "480"],
+    correctIndex: 2,
+    explanation: "Round 1 qualifiers = 55% of 2,000 = 1,100.\nRound 2 qualifiers = 40% of 1,100 = 440 candidates."
+  },
+  {
+    id: 43,
+    category: "Data Interpretation",
+    question: "Two microservices A and B handled 4,500 and 3,500 requests respectively on Monday. On Tuesday, A's traffic rose by 20% while B's traffic fell by 20%. What was the combined traffic on Tuesday?",
+    options: ["8,000", "8,100", "8,200", "8,400"],
+    correctIndex: 2,
+    explanation: "Tuesday traffic for A = 4,500 * 1.20 = 5,400.\nTuesday traffic for B = 3,500 * 0.80 = 2,800.\nCombined traffic = 5,400 + 2,800 = 8,200."
+  },
+  {
+    id: 44,
+    category: "Data Interpretation",
+    question: "In a 5-day sprint, daily bugs resolved were 14, 18, 12, 20, and 16. By what percentage is Thursday's count (20) higher than Wednesday's count (12)?",
+    options: ["50%", "60%", "66.67%", "75%"],
+    correctIndex: 2,
+    explanation: "Increase = 20 - 12 = 8.\nPercentage higher = (8 / 12) * 100 = (2 / 3) * 100 = 66.67%."
+  },
+  {
+    id: 45,
+    category: "Data Interpretation",
+    question: "A storage cluster uses 4 TB out of 16 TB in Region A, and 9 TB out of 24 TB in Region B. What is the overall storage utilization percentage across both regions?",
+    options: ["30.0%", "31.5%", "32.5%", "35.0%"],
+    correctIndex: 2,
+    explanation: "Total used = 4 + 9 = 13 TB.\nTotal capacity = 16 + 24 = 40 TB.\nOverall utilization = (13 / 40) * 100 = 32.5%."
+  },
+  {
+    id: 46,
+    category: "Quantitative Ability",
+    question: "A shopkeeper marks his goods 40% above the cost price and gives a discount of 20%. What is his net profit percentage?",
+    options: ["10%", "12%", "15%", "20%"],
+    correctIndex: 1,
+    explanation: "Let Cost Price = 100.\nMarked Price = 140.\nSelling Price after 20% discount = 140 * 0.80 = 112.\nNet profit = 112 - 100 = 12%."
+  },
+  {
+    id: 47,
+    category: "Quantitative Ability",
+    question: "If 15 workers can build a wall in 12 days, how many days will 20 workers take to build the same wall working at the same rate?",
+    options: ["8 days", "9 days", "10 days", "16 days"],
+    correctIndex: 1,
+    explanation: "Total work = 15 * 12 = 180 worker-days.\nDays for 20 workers = 180 / 20 = 9 days."
+  },
+  {
+    id: 48,
+    category: "Quantitative Ability",
+    question: "What is the probability of getting a sum of 9 when two fair six-sided dice are thrown simultaneously?",
+    options: ["1/6", "1/9", "1/12", "5/36"],
+    correctIndex: 1,
+    explanation: "Total outcomes = 6 * 6 = 36.\nFavorable outcomes for sum 9: (3,6), (4,5), (5,4), (6,3) = 4.\nProbability = 4 / 36 = 1/9."
+  },
+  {
+    id: 49,
+    category: "Quantitative Ability",
+    question: "A car covers a distance of 240 km at 60 km/hr and returns the same distance at 40 km/hr. What is the average speed for the entire journey?",
+    options: ["45 km/hr", "48 km/hr", "50 km/hr", "52 km/hr"],
+    correctIndex: 1,
+    explanation: "For equal distances at speeds a and b, Average Speed = 2ab / (a + b).\n= (2 * 60 * 40) / (60 + 40) = 4,800 / 100 = 48 km/hr."
+  },
+  {
+    id: 50,
+    category: "Quantitative Ability",
+    question: "What is 15% of 20% of 1,500?",
+    options: ["30", "45", "60", "75"],
+    correctIndex: 1,
+    explanation: "20% of 1,500 = 300.\n15% of 300 = 0.15 * 300 = 45."
+  },
+  {
+    id: 51,
+    category: "Quantitative Ability",
+    question: "The perimeter of a rectangle is 64 cm and its length is 20 cm. What is its area?",
+    options: ["200 cm²", "240 cm²", "256 cm²", "320 cm²"],
+    correctIndex: 1,
+    explanation: "Perimeter = 2(Length + Width) = 64 => Length + Width = 32.\nWidth = 32 - 20 = 12 cm.\nArea = 20 * 12 = 240 cm²."
+  },
+  {
+    id: 52,
+    category: "Quantitative Ability",
+    question: "If log₁₀(x) = 3, what is the value of x?",
+    options: ["30", "100", "1,000", "10,000"],
+    correctIndex: 2,
+    explanation: "By definition of base-10 logarithm, log₁₀(x) = 3 means x = 10³ = 1,000."
+  },
+  {
+    id: 53,
+    category: "Quantitative Ability",
+    question: "A sum of money triples itself in 16 years at simple interest. What is the annual rate of interest?",
+    options: ["10%", "12%", "12.5%", "15%"],
+    correctIndex: 2,
+    explanation: "If Principal P triples to 3P, Simple Interest = 2P.\n2P = (P * R * 16) / 100 => R = 200 / 16 = 12.5%."
+  },
+  {
+    id: 54,
+    category: "Quantitative Ability",
+    question: "How many 3-digit numbers are divisible by 5?",
+    options: ["179", "180", "185", "200"],
+    correctIndex: 1,
+    explanation: "First 3-digit multiple of 5 = 100; last = 995.\nCount = ((995 - 100) / 5) + 1 = 179 + 1 = 180."
+  },
+  {
+    id: 55,
+    category: "Quantitative Ability",
+    question: "If x + y = 14 and x - y = 4, what is the value of x² - y²?",
+    options: ["48", "52", "56", "64"],
+    correctIndex: 2,
+    explanation: "Using the identity x² - y² = (x + y)(x - y):\nx² - y² = 14 * 4 = 56."
+  },
+  {
+    id: 56,
+    category: "Quantitative Ability",
+    question: "A committee of 3 people is to be formed from 4 men and 3 women. In how many ways can it be formed if it must include 2 men and 1 woman?",
+    options: ["12", "18", "24", "35"],
+    correctIndex: 1,
+    explanation: "Ways to select 2 men from 4 = 4C2 = 6.\nWays to select 1 woman from 3 = 3C1 = 3.\nTotal ways = 6 * 3 = 18."
+  },
+  {
+    id: 57,
+    category: "Quantitative Ability",
+    question: "Pipe A can fill a tank in 12 hours, while a leak at the bottom can empty the full tank in 24 hours. If both are open, how long will it take to fill the tank?",
+    options: ["18 hours", "20 hours", "24 hours", "36 hours"],
+    correctIndex: 2,
+    explanation: "Net part filled per hour = 1/12 - 1/24 = (2 - 1)/24 = 1/24.\nTotal time to fill = 24 hours."
+  },
+  {
+    id: 58,
+    category: "Quantitative Ability",
+    question: "Find the remainder when 7¹⁰⁰ is divided by 6.",
+    options: ["0", "1", "3", "5"],
+    correctIndex: 1,
+    explanation: "Since 7 ≡ 1 (mod 6), 7¹⁰⁰ ≡ 1¹⁰⁰ ≡ 1 (mod 6).\nThe remainder is 1."
+  },
+  {
+    id: 59,
+    category: "Quantitative Ability",
+    question: "The price of sugar increases by 25%. By what percentage should a household reduce consumption so that total expenditure remains unchanged?",
+    options: ["15%", "20%", "22.5%", "25%"],
+    correctIndex: 1,
+    explanation: "Required reduction = (25 / (100 + 25)) * 100 = (25 / 125) * 100 = 20%."
+  },
+  {
+    id: 60,
+    category: "Quantitative Ability",
+    question: "A circle has a radius of 7 cm. What is its circumference? (Take π = 22/7)",
+    options: ["22 cm", "44 cm", "88 cm", "154 cm"],
+    correctIndex: 1,
+    explanation: "Circumference = 2 * π * r = 2 * (22/7) * 7 = 44 cm."
+  },
+  {
+    id: 61,
+    category: "Logical Reasoning",
+    question: "Find the missing term in the series: 1, 4, 9, 16, 25, ?, 49.",
+    options: ["30", "35", "36", "40"],
+    correctIndex: 2,
+    explanation: "The series consists of consecutive squares: 1², 2², 3², 4², 5², 6² = 36, 7²."
+  },
+  {
+    id: 62,
+    category: "Logical Reasoning",
+    question: "If 'PAPER' is coded as 'OZODQ', how is 'PENCIL' coded in that language?",
+    options: ["ODMBHK", "QFOJDM", "ODMBHL", "OCMBHK"],
+    correctIndex: 0,
+    explanation: "Each letter shifts backward by 1 (-1):\nP(-1)->O, E(-1)->D, N(-1)->M, C(-1)->B, I(-1)->H, L(-1)->K.\nResult = ODMBHK."
+  },
+  {
+    id: 63,
+    category: "Logical Reasoning",
+    question: "Statements:\nI. All routers are switches.\nII. Some switches are hubs.\n\nConclusions:\n1. Some hubs are switches.\n2. All routers are hubs.",
+    options: [
+      "Only conclusion 1 follows",
+      "Only conclusion 2 follows",
+      "Both conclusions follow",
+      "Neither follows"
+    ],
+    correctIndex: 0,
+    explanation: "'Some switches are hubs' directly implies 'Some hubs are switches' (Conclusion 1 follows). There is no direct link forcing all routers to be hubs (Conclusion 2 does not follow)."
+  },
+  {
+    id: 64,
+    category: "Logical Reasoning",
+    question: "Find the odd one out: Python, Java, PostgreSQL, C++.",
+    options: ["Python", "Java", "PostgreSQL", "C++"],
+    correctIndex: 2,
+    explanation: "Python, Java, and C++ are programming languages, whereas PostgreSQL is a relational database management system."
+  },
+  {
+    id: 65,
+    category: "Logical Reasoning",
+    question: "If A is the brother of B, B is the sister of C, and C is the father of D (who is a boy), how is D related to A?",
+    options: ["Son", "Nephew", "Cousin", "Brother"],
+    correctIndex: 1,
+    explanation: "A, B, and C are siblings, so A is the brother of D's father C.\nSince D is a boy, D is A's nephew."
+  },
+  {
+    id: 66,
+    category: "Logical Reasoning",
+    question: "Which number replaces the question mark: 5, 11, 23, 47, 95, ?",
+    options: ["189", "190", "191", "193"],
+    correctIndex: 2,
+    explanation: "Each term follows (previous * 2) + 1:\n95 * 2 + 1 = 191."
+  },
+  {
+    id: 67,
+    category: "Logical Reasoning",
+    question: "A man faces East. He turns 90° clockwise, then 180° anticlockwise, and finally 90° clockwise. Which direction is he facing now?",
+    options: ["North", "East", "South", "West"],
+    correctIndex: 1,
+    explanation: "Net rotation = +90° - 180° + 90° = 0°.\nHe ends up facing his original direction, East."
+  },
+  {
+    id: 68,
+    category: "Logical Reasoning",
+    question: "In a certain code, '134' means 'good and tasty', '478' means 'see good pictures', and '729' means 'pictures are faint'. Which digit stands for 'see'?",
+    options: ["4", "7", "8", "9"],
+    correctIndex: 2,
+    explanation: "From '134' and '478', '4' = 'good'.\nFrom '478' and '729', '7' = 'pictures'.\nThus in '478', the remaining digit '8' = 'see'."
+  },
+  {
+    id: 69,
+    category: "Logical Reasoning",
+    question: "If January 1, 2024 was a Monday, what day of the week was January 1, 2025?",
+    options: ["Tuesday", "Wednesday", "Thursday", "Friday"],
+    correctIndex: 1,
+    explanation: "2024 is a leap year with 366 days (52 weeks + 2 odd days).\nMonday + 2 days = Wednesday."
+  },
+  {
+    id: 70,
+    category: "Logical Reasoning",
+    question: "Book : Author :: Symphony : ?",
+    options: ["Conductor", "Composer", "Pianist", "Director"],
+    correctIndex: 1,
+    explanation: "A book is created by an author, just as a symphony is created by a composer."
+  },
+  {
+    id: 71,
+    category: "Logical Reasoning",
+    question: "Five boxes P, Q, R, S, and T are stacked vertically. P is above Q, Q is above S, R is below S, and T is at the very bottom. Which box is at the top?",
+    options: ["P", "Q", "R", "S"],
+    correctIndex: 0,
+    explanation: "From top to bottom, the order is P, Q, S, R, T.\nBox P is at the top."
+  },
+  {
+    id: 72,
+    category: "Logical Reasoning",
+    question: "Find the missing pair in the series: AZ, BY, CX, DW, ?",
+    options: ["EU", "EV", "FV", "EW"],
+    correctIndex: 1,
+    explanation: "The first letter advances (A, B, C, D, E) and the second letter goes backward (Z, Y, X, W, V).\nThe next pair is EV."
+  },
+  {
+    id: 73,
+    category: "Logical Reasoning",
+    question: "If '+' means '×', '−' means '÷', '×' means '−', and '÷' means '+', what is the value of: 8 + 4 ÷ 6 × 2 − 1?",
+    options: ["34", "36", "38", "40"],
+    correctIndex: 1,
+    explanation: "Substituting symbols gives: 8 × 4 + 6 − 2 ÷ 1.\nUsing BODMAS: 32 + 6 - 2 = 36."
+  },
+  {
+    id: 74,
+    category: "Logical Reasoning",
+    question: "In a class of 50 students, 30 play cricket, 25 play football, and 10 play both. How many students play neither game?",
+    options: ["5", "10", "15", "20"],
+    correctIndex: 0,
+    explanation: "Students playing at least one game = 30 + 25 - 10 = 45.\nStudents playing neither = 50 - 45 = 5."
+  },
+  {
+    id: 75,
+    category: "Logical Reasoning",
+    question: "Select the matching analogy: Virus : Vaccine :: Software Bug : ?",
+    options: ["Compiler", "Patch", "Firewall", "Cache"],
+    correctIndex: 1,
+    explanation: "A vaccine fixes/prevents a virus, just as a patch fixes a software bug."
+  },
+  {
+    id: 76,
+    category: "Data Interpretation",
+    question: "An app recorded 80,000 downloads in Week 1 and 100,000 downloads in Week 2. By what percentage did downloads increase?",
+    options: ["20%", "22.5%", "25%", "30%"],
+    correctIndex: 2,
+    explanation: "Increase = 100,000 - 80,000 = 20,000.\nPercentage increase = (20,000 / 80,000) * 100 = 25%."
+  },
+  {
+    id: 77,
+    category: "Data Interpretation",
+    question: "Out of 500 API responses, 460 returned HTTP 200, 25 returned HTTP 404, and the rest returned HTTP 500. What percentage returned HTTP 500?",
+    options: ["2%", "3%", "4%", "5%"],
+    correctIndex: 1,
+    explanation: "HTTP 500 responses = 500 - 460 - 25 = 15.\nPercentage = (15 / 500) * 100 = 3%."
+  },
+  {
+    id: 78,
+    category: "Data Interpretation",
+    question: "A data center consumes 1,200 kWh/day for servers and 400 kWh/day for cooling. What fraction of total power is used for cooling?",
+    options: ["1/3", "1/4", "1/5", "2/5"],
+    correctIndex: 1,
+    explanation: "Total power = 1,200 + 400 = 1,600 kWh/day.\nCooling fraction = 400 / 1,600 = 1/4."
+  },
+  {
+    id: 79,
+    category: "Data Interpretation",
+    question: "Quarterly sales for a company are $120k, $150k, $180k, and $150k. What is the average quarterly sales?",
+    options: ["$140k", "$145k", "$150k", "$160k"],
+    correctIndex: 2,
+    explanation: "Total sales = 120k + 150k + 180k + 150k = $600k.\nAverage = 600k / 4 = $150k."
+  },
+  {
+    id: 80,
+    category: "Data Interpretation",
+    question: "A marketing campaign cost $25,000 and generated 500 paid signups. If each signup yields $120 in lifetime revenue, what is the net profit?",
+    options: ["$25,000", "$30,000", "$35,000", "$40,000"],
+    correctIndex: 2,
+    explanation: "Total revenue = 500 * $120 = $60,000.\nNet profit = $60,000 - $25,000 = $35,000."
+  },
+  {
+    id: 81,
+    category: "Data Interpretation",
+    question: "In a survey of 400 developers, 65% use TypeScript, 45% use Python, and 20% use both. How many developers use neither?",
+    options: ["20", "30", "40", "50"],
+    correctIndex: 2,
+    explanation: "Developers using at least one = 65% + 45% - 20% = 90%.\nUsing neither = 10% of 400 = 40 developers."
+  },
+  {
+    id: 82,
+    category: "Data Interpretation",
+    question: "A site gets 60,000 desktop visits (30% bounce rate) and 90,000 mobile visits (40% bounce rate). What is the total number of bounced visits?",
+    options: ["48,000", "52,000", "54,000", "58,000"],
+    correctIndex: 2,
+    explanation: "Desktop bounces = 30% of 60,000 = 18,000.\nMobile bounces = 40% of 90,000 = 36,000.\nTotal bounces = 18,000 + 36,000 = 54,000."
+  },
+  {
+    id: 83,
+    category: "Data Interpretation",
+    question: "A CDN caches 85% of 200,000 image requests. Each cache miss pulls 500 KB from origin. How much data (in GB, where 1 GB = 1,000,000 KB) is served by origin?",
+    options: ["10 GB", "12 GB", "15 GB", "20 GB"],
+    correctIndex: 2,
+    explanation: "Cache misses = 15% of 200,000 = 30,000.\nOrigin data = 30,000 * 500 KB = 15,000,000 KB = 15 GB."
+  },
+  {
+    id: 84,
+    category: "Data Interpretation",
+    question: "Monthly churn dropped from 5% to 3.5% on a customer base of 10,000 users. How many fewer customers churned per month?",
+    options: ["100", "150", "200", "350"],
+    correctIndex: 1,
+    explanation: "Churn reduction = 5% - 3.5% = 1.5%.\nFewer churned users = 1.5% of 10,000 = 150."
+  },
+  {
+    id: 85,
+    category: "Data Interpretation",
+    question: "In a hiring pipeline, 1,200 applied, 25% reached phone screen, 40% of phone screens reached onsite, and 25% of onsites received offers. How many offers were extended?",
+    options: ["24", "30", "36", "40"],
+    correctIndex: 1,
+    explanation: "Phone screens = 0.25 * 1,200 = 300.\nOnsites = 0.40 * 300 = 120.\nOffers = 0.25 * 120 = 30."
+  },
+  {
+    id: 86,
+    category: "Data Interpretation",
+    question: "Test suite runtime dropped from 16 minutes to 10 minutes after parallelization. What is the percentage reduction in runtime?",
+    options: ["30%", "35%", "37.5%", "40%"],
+    correctIndex: 2,
+    explanation: "Time saved = 16 - 10 = 6 minutes.\nPercentage reduction = (6 / 16) * 100 = 37.5%."
+  },
+  {
+    id: 87,
+    category: "Data Interpretation",
+    question: "A SaaS product has 5,000 Basic ($8/mo), 4,000 Pro ($15/mo), and 1,000 Team ($30/mo) subscribers. What is the total monthly recurring revenue (MRR)?",
+    options: ["$110,000", "$120,000", "$130,000", "$140,000"],
+    correctIndex: 2,
+    explanation: "Basic = 5,000 * $8 = $40,000.\nPro = 4,000 * $15 = $60,000.\nTeam = 1,000 * $30 = $30,000.\nTotal MRR = $130,000."
+  },
+  {
+    id: 88,
+    category: "Data Interpretation",
+    question: "Five teams scored 72, 84, 90, 66, and 88 points in a hackathon. What is the range (max minus min) of the scores?",
+    options: ["18", "22", "24", "26"],
+    correctIndex: 2,
+    explanation: "Highest score = 90; lowest score = 66.\nRange = 90 - 66 = 24."
+  },
+  {
+    id: 89,
+    category: "Data Interpretation",
+    question: "An ad campaign had 250,000 impressions, a 2% click-through rate (CTR), and a 10% conversion rate from clicks. How many conversions occurred?",
+    options: ["250", "400", "500", "1,000"],
+    correctIndex: 2,
+    explanation: "Clicks = 2% of 250,000 = 5,000.\nConversions = 10% of 5,000 = 500."
+  },
+  {
+    id: 90,
+    category: "Data Interpretation",
+    question: "Reported annual bugs were 320 in 2022, 240 in 2023, and 180 in 2024. If the same annual percentage reduction continues in 2025, how many bugs are projected for 2025?",
+    options: ["120", "130", "135", "145"],
+    correctIndex: 2,
+    explanation: "Each year reduces bugs by 25% (240/320 = 0.75 and 180/240 = 0.75).\n2025 projection = 180 * 0.75 = 135 bugs."
   }
 ];
 
