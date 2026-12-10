@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ArrowLeft,
   Trophy,
@@ -13,6 +13,7 @@ import {
   Filter,
   RotateCcw
 } from "lucide-react";
+import Pagination from "./Pagination";
 import "./LeaderboardView.css";
 
 const LEADERBOARD_USERS = [
@@ -144,6 +145,11 @@ export default function LeaderboardView({ onBackToDashboard }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [sortOrder, setSortOrder] = useState("high"); // "high" (High to Low) or "low" (Low to High)
+  const [currentPage, setCurrentPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, category, sortOrder]);
 
   // Dynamically extract categories from leaderboard users
   const categories = [
@@ -172,6 +178,7 @@ export default function LeaderboardView({ onBackToDashboard }) {
     setSearch("");
     setCategory("All");
     setSortOrder("high");
+    setCurrentPage(1);
   };
 
   // Top 3 for Podium: Always the true top 3 champions
@@ -181,10 +188,12 @@ export default function LeaderboardView({ onBackToDashboard }) {
   const showPodium = category === "All" && !search;
 
   // Pagination calculations (fixed 5 entries per page)
-  const totalItems = filteredUsers.length;
+  const itemsPerPage = 5;
+  const totalItems = result.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + itemsPerPage);
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
+  const paginatedUsers = result.slice(startIndex, startIndex + itemsPerPage);
 
   return (
     <div className="leaderboard-container">
@@ -463,12 +472,30 @@ export default function LeaderboardView({ onBackToDashboard }) {
                   </div>
                 </div>
               ))
+            ) : (
+              <div className="leaderboard-empty-state">
+                <Trophy className="leaderboard-empty-icon" />
+                <div>
+                  <p style={{ fontSize: "0.875rem", fontWeight: 600, color: "#fff", margin: 0 }}>
+                    No rankers found
+                  </p>
+                  <p style={{ fontSize: "0.75rem", color: "var(--text-muted)", margin: "0.25rem 0 0" }}>
+                    Try adjusting your search or company filter.
+                  </p>
+                </div>
+                {(search || category !== "All" || sortOrder !== "high") && (
+                  <button onClick={handleReset} className="leaderboard-reset-btn">
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Reset filters</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
           {/* React Pagination Bar (Fixed 5 per page) */}
           <Pagination
-            currentPage={currentPage}
+            currentPage={safeCurrentPage}
             totalPages={totalPages}
             totalItems={totalItems}
             itemsPerPage={itemsPerPage}
