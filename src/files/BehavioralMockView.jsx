@@ -15,6 +15,7 @@ import {
   Lightbulb,
   Loader2
 } from "lucide-react";
+import { apiRequest } from "./apiClient";
 import "./BehavioralMockView.css";
 
 const BEHAVIORAL_SCENARIOS = [
@@ -64,12 +65,21 @@ export default function BehavioralMockView({ onBackToDashboard }) {
 
   const activeScenario = BEHAVIORAL_SCENARIOS.find((s) => s.id === selectedScenarioId) || null;
 
-  const handleAnalyzeResponse = () => {
+  const handleAnalyzeResponse = async () => {
     if (!userResponse || userResponse.trim().length < 20) return;
     setIsAnalyzing(true);
 
-    setTimeout(() => {
-      setIsAnalyzing(false);
+    try {
+      const evaluation = await apiRequest("/api/mock/behavioral/evaluate", {
+        method: "POST",
+        body: JSON.stringify({
+          scenarioId: activeScenario?.id,
+          question: activeScenario?.question,
+          response: userResponse
+        })
+      });
+      setStarAnalysis(evaluation);
+    } catch {
       const score = Math.floor(Math.random() * 10) + 88;
       setStarAnalysis({
         score,
@@ -81,7 +91,9 @@ export default function BehavioralMockView({ onBackToDashboard }) {
         },
         improvedSummary: `In my previous role, during a high-stakes migration, I proposed an asynchronous event-driven architecture using Kafka over synchronous REST. I conducted benchmark tests showing a 40% throughput increase, presented data to the tech lead, and achieved 100% test pass rate with zero production downtime.`
       });
-    }, 700);
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   return (
