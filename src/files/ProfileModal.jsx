@@ -1,24 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  User,
-  X,
-  Target,
-  Briefcase,
-  Building2,
-  Sparkles,
-  ShieldCheck,
-  Award,
-  Github,
-  Linkedin,
-  Plus,
-  Trash2,
-  Save,
-  Flame,
-  CheckCircle2,
-  Trophy,
-  ExternalLink,
-  Palette
-} from "lucide-react";
+import { User, X, Briefcase, Building2, Github, Linkedin, Plus, Save, Palette } from "lucide-react";
 import "./ProfileModal.css";
 
 export const AVATAR_GRADIENTS = [
@@ -46,43 +27,78 @@ export const DEFAULT_PROFILE = {
   readinessScore: 84
 };
 
+const TABS = [
+  { id: "general", label: "Details & Bio" },
+  { id: "goals", label: "Target Goals" },
+  { id: "skills", label: "Skills & Style" },
+  { id: "badges", label: "Achievements" }
+];
+
+const COMPANIES = [
+  { value: "Meta", label: "Meta (Facebook)" },
+  { value: "Google", label: "Google" },
+  { value: "OpenAI", label: "OpenAI" },
+  { value: "Amazon", label: "Amazon AWS" },
+  { value: "Microsoft", label: "Microsoft" },
+  { value: "Apple", label: "Apple" },
+  { value: "Netflix", label: "Netflix" }
+];
+
+const LEVELS = [
+  "L3 - Junior Software Engineer",
+  "L4 - Software Engineer II",
+  "L5 - Senior Software Engineer",
+  "L6 - Staff Engineer",
+  "Principal / Architect"
+];
+
+const PROFILE_BADGES = [
+  { icon: "🔥", name: "14-Day Streak", description: "Consistent practice" },
+  { icon: "🧠", name: "DP Master", description: "Solved 30+ DP problems" },
+  { icon: "🌐", name: "Architect L5", description: "9 System designs audited" },
+  { icon: "🎤", name: "STAR Storyteller", description: "22 Behavioral mocks" },
+  { icon: "📄", name: "ATS 90+ Score", description: "Top resume optimization" },
+  { icon: "⚡", name: "Quick Solver", description: "Median runtime < 15m" }
+];
+
+// Build up to 2 uppercase initials from the user's display name
+function getInitials(name) {
+  const words = (name || "User").split(" ");
+  let initials = "";
+  for (const word of words) {
+    if (word) initials += word[0];
+  }
+  return initials.slice(0, 2).toUpperCase();
+}
+
 export default function ProfileModal({ isOpen, onClose, profile, onUpdateProfile, onNavigate }) {
   const [formData, setFormData] = useState(DEFAULT_PROFILE);
   const [activeTab, setActiveTab] = useState("general");
   const [newSkill, setNewSkill] = useState("");
   const [toastMessage, setToastMessage] = useState("");
 
+  // Sync form state whenever the modal opens or profile prop changes
   useEffect(() => {
-    if (profile) {
-      setFormData({ ...DEFAULT_PROFILE, ...profile });
-    }
+    if (profile) setFormData({ ...DEFAULT_PROFILE, ...profile });
   }, [profile, isOpen]);
 
   if (!isOpen) return null;
 
-  const handleChange = (field, val) => {
-    setFormData((prev) => ({ ...prev, [field]: val }));
-  };
+  const handleChange = (field, value) => setFormData({ ...formData, [field]: value });
 
-  const handleAddSkill = (e) => {
-    e.preventDefault();
-    const trimmed = newSkill.trim();
-    if (trimmed && !formData.skills.includes(trimmed)) {
-      setFormData((prev) => ({
-        ...prev,
-        skills: [...prev.skills, trimmed]
-      }));
-      setNewSkill("");
-    }
+  const handleAddSkill = (event) => {
+    event.preventDefault();
+    const trimmedSkill = newSkill.trim();
+    if (!trimmedSkill || formData.skills.includes(trimmedSkill)) return;
+    handleChange("skills", [...formData.skills, trimmedSkill]);
+    setNewSkill("");
   };
 
   const handleRemoveSkill = (skillToRemove) => {
-    setFormData((prev) => ({
-      ...prev,
-      skills: prev.skills.filter((s) => s !== skillToRemove)
-    }));
+    handleChange("skills", formData.skills.filter((skill) => skill !== skillToRemove));
   };
 
+  // Save profile and show brief confirmation before closing
   const handleSave = () => {
     onUpdateProfile(formData);
     setToastMessage("Profile updated successfully!");
@@ -92,82 +108,58 @@ export default function ProfileModal({ isOpen, onClose, profile, onUpdateProfile
     }, 800);
   };
 
-  // Get 2-character initials
-  const initials = (formData.name || "User")
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const initials = getInitials(formData.name);
+
+  const stats = [
+    { value: `${formData.streakDays} Days`, label: "Active Streak", toneClass: "tone-text-amber" },
+    { value: formData.solvedCount, label: "DSA Solved", toneClass: "tone-text-cyan" },
+    { value: `#${formData.rank}`, label: "Global Rank", toneClass: "tone-text-indigo" },
+    { value: `${formData.readinessScore}%`, label: "Interview Ready", toneClass: "tone-text-emerald" }
+  ];
+
+  const renderInputField = (field, label, placeholder, icon = null) => (
+    <div key={field} className="profile-field">
+      <label>{icon}{label}</label>
+      <input
+        type="text"
+        value={formData[field]}
+        onChange={(event) => handleChange(field, event.target.value)}
+        placeholder={placeholder}
+      />
+    </div>
+  );
 
   return (
     <div className="profile-modal-backdrop" onClick={onClose}>
-      <div className="profile-modal-card" onClick={(e) => e.stopPropagation()}>
-        
-        {/* Glow Element */}
+      <div className="profile-modal-card" onClick={(event) => event.stopPropagation()}>
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-96 rounded-full bg-cyan-600/15 blur-[100px]" />
 
-        {/* Modal Header */}
         <div className="profile-modal-header">
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-            <div
-              className="q-solve-btn"
-              style={{
-                padding: "0.5rem",
-                borderRadius: "0.75rem",
-                backgroundColor: "var(--cyan-bg)",
-                color: "var(--cyan-accent)",
-                borderColor: "var(--cyan-border)"
-              }}
-            >
-              <User className="h-5 w-5" />
-            </div>
+          <div className="profile-row profile-row-lg">
+            <div className="q-solve-btn profile-header-icon"><User className="h-5 w-5" /></div>
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <h2 style={{ fontSize: "1.125rem", fontWeight: "bold", color: "#fff", margin: 0 }}>
-                  Candidate Profile
-                </h2>
-                <span
-                  className="popover-header-badge"
-                  style={{
-                    color: "var(--cyan-accent)",
-                    backgroundColor: "var(--cyan-bg)",
-                    borderColor: "var(--cyan-border)"
-                  }}
-                >
-                  PrepOS Verified
-                </span>
+              <div className="profile-row">
+                <h2 className="profile-modal-title">Candidate Profile</h2>
+                <span className="popover-header-badge profile-badge-cyan">PrepOS Verified</span>
               </div>
-              <p style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
+              <p className="profile-modal-subtitle">
                 Manage your candidate persona, target roles, and interview readiness
               </p>
             </div>
           </div>
-
-          <button
-            onClick={onClose}
-            className="profile-modal-close-btn"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <button onClick={onClose} className="profile-modal-close-btn" title="Close"><X className="h-4 w-4" /></button>
         </div>
 
-        {/* Hero Card Preview */}
         <div className="profile-hero-card">
           <div className="profile-hero-glow" />
-          <div
-            className="profile-avatar-large"
-            style={{ background: formData.avatarGradient || DEFAULT_PROFILE.avatarGradient }}
-          >
+          <div className="profile-avatar-large" style={{ background: formData.avatarGradient || DEFAULT_PROFILE.avatarGradient }}>
             {initials}
             <span className="profile-avatar-badge" title="Status: Online & Ready" />
           </div>
-
           <div className="profile-hero-meta">
             <h3 className="profile-hero-name">
               {formData.name || "Anonymous Engineer"}
-              <span className="popover-header-badge" style={{ color: "#38bdf8", borderColor: "rgba(56,189,248,0.3)" }}>
+              <span className="popover-header-badge profile-candidate-badge">
                 {formData.targetCompany || "Meta"} Candidate
               </span>
             </h3>
@@ -180,208 +172,104 @@ export default function ProfileModal({ isOpen, onClose, profile, onUpdateProfile
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="categories-nav" style={{ gap: "0.75rem", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: "0.5rem", marginBottom: "0.5rem" }}>
-          {[
-            { id: "general", label: "Details & Bio", icon: User },
-            { id: "goals", label: "Target Goals", icon: Target },
-            { id: "skills", label: "Skills & Style", icon: Palette },
-            { id: "badges", label: "Achievements", icon: Award }
-          ].map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`category-tab ${active ? "active" : ""}`}
-                style={{ fontSize: "11px", paddingBottom: "0.25rem" }}
-              >
-                {tab.label}
-                {active && <div className="category-indicator" />}
-              </button>
-            );
-          })}
+        <div className="categories-nav profile-tabs-nav">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`category-tab profile-tab-btn ${activeTab === tab.id ? "active" : ""}`}
+            >
+              {tab.label}
+              {activeTab === tab.id && <div className="category-indicator" />}
+            </button>
+          ))}
         </div>
 
-        {/* Body Content */}
         <div className="profile-scroll-body">
           {activeTab === "general" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="profile-col">
               <div className="profile-form-grid">
-                <div className="profile-field">
-                  <label>Full Display Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => handleChange("name", e.target.value)}
-                    placeholder="e.g. Rakshit Sharma"
-                  />
-                </div>
-
-                <div className="profile-field">
-                  <label>Professional Headline</label>
-                  <input
-                    type="text"
-                    value={formData.headline}
-                    onChange={(e) => handleChange("headline", e.target.value)}
-                    placeholder="e.g. Senior Frontend / Full-Stack Engineer"
-                  />
-                </div>
+                {renderInputField("name", "Full Display Name", "e.g. Rakshit Sharma")}
+                {renderInputField("headline", "Professional Headline", "e.g. Senior Frontend / Full-Stack Engineer")}
               </div>
-
               <div className="profile-field">
                 <label>Candidate Bio & Prep Summary</label>
                 <textarea
                   rows={3}
                   value={formData.bio}
-                  onChange={(e) => handleChange("bio", e.target.value)}
+                  onChange={(event) => handleChange("bio", event.target.value)}
                   placeholder="Share a short bio summarizing your key strengths and focus areas..."
                 />
               </div>
-
               <div className="profile-form-grid">
-                <div className="profile-field">
-                  <label><Github className="h-3 w-3 text-cyan-400" /> GitHub Profile</label>
-                  <input
-                    type="text"
-                    value={formData.github}
-                    onChange={(e) => handleChange("github", e.target.value)}
-                    placeholder="github.com/username"
-                  />
-                </div>
-
-                <div className="profile-field">
-                  <label><Linkedin className="h-3 w-3 text-indigo-400" /> LinkedIn Profile</label>
-                  <input
-                    type="text"
-                    value={formData.linkedin}
-                    onChange={(e) => handleChange("linkedin", e.target.value)}
-                    placeholder="linkedin.com/in/username"
-                  />
-                </div>
+                {renderInputField("github", "GitHub Profile", "github.com/username", <Github className="h-3 w-3 text-cyan-400" />)}
+                {renderInputField("linkedin", "LinkedIn Profile", "linkedin.com/in/username", <Linkedin className="h-3 w-3 text-indigo-400" />)}
               </div>
             </div>
           )}
 
           {activeTab === "goals" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+            <div className="profile-col profile-col-lg">
               <div className="profile-form-grid">
                 <div className="profile-field">
                   <label><Building2 className="h-3 w-3 text-indigo-400" /> Target Company</label>
-                  <select
-                    value={formData.targetCompany}
-                    onChange={(e) => handleChange("targetCompany", e.target.value)}
-                  >
-                    <option value="Meta">Meta (Facebook)</option>
-                    <option value="Google">Google</option>
-                    <option value="OpenAI">OpenAI</option>
-                    <option value="Amazon">Amazon AWS</option>
-                    <option value="Microsoft">Microsoft</option>
-                    <option value="Apple">Apple</option>
-                    <option value="Netflix">Netflix</option>
+                  <select value={formData.targetCompany} onChange={(event) => handleChange("targetCompany", event.target.value)}>
+                    {COMPANIES.map((company) => <option key={company.value} value={company.value}>{company.label}</option>)}
                   </select>
                 </div>
-
                 <div className="profile-field">
                   <label><Briefcase className="h-3 w-3 text-cyan-400" /> Target Level / Seniority</label>
-                  <select
-                    value={formData.targetLevel}
-                    onChange={(e) => handleChange("targetLevel", e.target.value)}
-                  >
-                    <option value="L3 - Junior Software Engineer">L3 - Junior Software Engineer</option>
-                    <option value="L4 - Software Engineer II">L4 - Software Engineer II</option>
-                    <option value="L5 - Senior Software Engineer">L5 - Senior Software Engineer</option>
-                    <option value="L6 - Staff Engineer">L6 - Staff Engineer</option>
-                    <option value="Principal / Architect">Principal / Architect</option>
+                  <select value={formData.targetLevel} onChange={(event) => handleChange("targetLevel", event.target.value)}>
+                    {LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
                   </select>
                 </div>
               </div>
-
-              {/* Stats Grid */}
               <div>
-                <span style={{ fontSize: "11px", fontWeight: "600", color: "#cbd5e1", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  Current Performance Metrics
-                </span>
-                <div className="profile-stats-grid" style={{ marginTop: "0.5rem" }}>
-                  <div className="profile-stat-box">
-                    <span className="profile-stat-box-val" style={{ color: "var(--amber-accent)" }}>
-                      {formData.streakDays} Days
-                    </span>
-                    <span className="profile-stat-box-lbl">Active Streak</span>
-                  </div>
-                  <div className="profile-stat-box">
-                    <span className="profile-stat-box-val" style={{ color: "var(--cyan-accent)" }}>
-                      {formData.solvedCount}
-                    </span>
-                    <span className="profile-stat-box-lbl">DSA Solved</span>
-                  </div>
-                  <div className="profile-stat-box">
-                    <span className="profile-stat-box-val" style={{ color: "var(--indigo-accent)" }}>
-                      #{formData.rank}
-                    </span>
-                    <span className="profile-stat-box-lbl">Global Rank</span>
-                  </div>
-                  <div className="profile-stat-box">
-                    <span className="profile-stat-box-val" style={{ color: "var(--emerald-accent)" }}>
-                      {formData.readinessScore}%
-                    </span>
-                    <span className="profile-stat-box-lbl">Interview Ready</span>
-                  </div>
+                <span className="profile-section-label">Current Performance Metrics</span>
+                <div className="profile-stats-grid">
+                  {stats.map((stat) => (
+                    <div key={stat.label} className="profile-stat-box">
+                      <span className={`profile-stat-box-val ${stat.toneClass}`}>{stat.value}</span>
+                      <span className="profile-stat-box-lbl">{stat.label}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
           {activeTab === "skills" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-              {/* Avatar Color Themes */}
+            <div className="profile-col profile-col-lg">
               <div className="profile-field">
                 <label><Palette className="h-3 w-3 text-purple-400" /> Avatar Hologram Gradient</label>
                 <div className="avatar-theme-picker">
-                  {AVATAR_GRADIENTS.map((g) => (
+                  {AVATAR_GRADIENTS.map((gradient) => (
                     <button
-                      key={g.id}
+                      key={gradient.id}
                       type="button"
-                      onClick={() => handleChange("avatarGradient", g.value)}
-                      className={`avatar-theme-option ${formData.avatarGradient === g.value ? "selected" : ""}`}
-                      style={{ background: g.value }}
-                      title={g.label}
+                      onClick={() => handleChange("avatarGradient", gradient.value)}
+                      className={`avatar-theme-option avatar-theme-${gradient.id} ${formData.avatarGradient === gradient.value ? "selected" : ""}`}
+                      title={gradient.label}
                     />
                   ))}
                 </div>
               </div>
-
-              {/* Skills Editor */}
               <div className="profile-field">
                 <label>Focus Skills & Competencies</label>
-                <form onSubmit={handleAddSkill} style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
+                <form onSubmit={handleAddSkill} className="profile-skill-form">
                   <input
                     type="text"
                     value={newSkill}
-                    onChange={(e) => setNewSkill(e.target.value)}
+                    onChange={(event) => setNewSkill(event.target.value)}
                     placeholder="Add a new skill (e.g. Distributed Caching, Redis, Graphs)..."
-                    style={{ flex: 1 }}
                   />
-                  <button
-                    type="submit"
-                    className="sandbox-back-btn"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem", whiteSpace: "nowrap" }}
-                  >
-                    <Plus className="h-3.5 w-3.5" /> Add
-                  </button>
+                  <button type="submit" className="sandbox-back-btn profile-skill-add-btn"><Plus className="h-3.5 w-3.5" /> Add</button>
                 </form>
-
                 <div className="profile-skills-wrap">
                   {formData.skills.map((skill) => (
                     <span key={skill} className="profile-skill-chip">
                       {skill}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSkill(skill)}
-                        title="Remove skill"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      <button type="button" onClick={() => handleRemoveSkill(skill)} title="Remove skill"><X className="h-3 w-3" /></button>
                     </span>
                   ))}
                 </div>
@@ -391,71 +279,35 @@ export default function ProfileModal({ isOpen, onClose, profile, onUpdateProfile
 
           {activeTab === "badges" && (
             <div>
-              <span style={{ fontSize: "11px", fontWeight: "600", color: "#cbd5e1", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                Unlocked Prep Badges & Trophies
-              </span>
+              <span className="profile-section-label">Unlocked Prep Badges & Trophies</span>
               <div className="profile-badges-grid">
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">🔥</span>
-                  <span className="profile-badge-name">14-Day Streak</span>
-                  <span className="profile-badge-desc">Consistent practice</span>
-                </div>
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">🧠</span>
-                  <span className="profile-badge-name">DP Master</span>
-                  <span className="profile-badge-desc">Solved 30+ DP problems</span>
-                </div>
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">🌐</span>
-                  <span className="profile-badge-name">Architect L5</span>
-                  <span className="profile-badge-desc">9 System designs audited</span>
-                </div>
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">🎤</span>
-                  <span className="profile-badge-name">STAR Storyteller</span>
-                  <span className="profile-badge-desc">22 Behavioral mocks</span>
-                </div>
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">📄</span>
-                  <span className="profile-badge-name">ATS 90+ Score</span>
-                  <span className="profile-badge-desc">Top resume optimization</span>
-                </div>
-                <div className="profile-badge-item">
-                  <span className="profile-badge-icon">⚡</span>
-                  <span className="profile-badge-name">Quick Solver</span>
-                  <span className="profile-badge-desc">Median runtime &lt; 15m</span>
-                </div>
+                {PROFILE_BADGES.map((badge) => (
+                  <div key={badge.name} className="profile-badge-item">
+                    <span className="profile-badge-icon">{badge.icon}</span>
+                    <span className="profile-badge-name">{badge.name}</span>
+                    <span className="profile-badge-desc">{badge.description}</span>
+                  </div>
+                ))}
               </div>
             </div>
           )}
         </div>
 
-        {/* Modal Footer */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--panel-border)", paddingTop: "1rem" }}>
+        <div className="profile-modal-footer">
           <div>
             {toastMessage ? (
-              <span style={{ fontSize: "12px", color: "var(--emerald-accent)", fontWeight: "bold" }}>
-                ✓ {toastMessage}
-              </span>
+              <span className="profile-toast-msg">✓ {toastMessage}</span>
             ) : (
               <span className="ide-example-label">Candidate identity syncs locally</span>
             )}
           </div>
-
-          <div style={{ display: "flex", gap: "0.5rem" }}>
-            <button onClick={onClose} className="sandbox-back-btn">
-              Cancel
-            </button>
-            <button
-              onClick={handleSave}
-              className="sysdesign-audit-btn"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}
-            >
+          <div className="profile-footer-actions">
+            <button onClick={onClose} className="sandbox-back-btn">Cancel</button>
+            <button onClick={handleSave} className="sysdesign-audit-btn profile-save-btn">
               <Save className="h-4 w-4" /> Save Profile
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

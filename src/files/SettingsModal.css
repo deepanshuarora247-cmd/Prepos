@@ -46,6 +46,8 @@
   cursor: pointer;
   padding: 0.25rem;
   border-radius: 0.375rem;
+  border: none;
+  background: none;
 }
 
 .settings-modal-close-btn:hover {
@@ -60,3 +62,99 @@
   flex-direction: column;
   gap: 1.5rem;
 }
+
+.settings-header-left { display: flex; gap: 1rem; align-items: center; }
+
+.q-solve-btn.settings-header-icon {
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background-color: var(--cyan-bg);
+  color: var(--cyan-accent);
+  border-color: var(--cyan-border);
+}
+
+.settings-title-row { display: flex; align-items: center; gap: 0.5rem; }
+.settings-modal-title { font-size: 1.125rem; font-weight: bold; color: #fff; margin: 0; }
+.settings-modal-subtitle { font-size: 11px; color: var(--text-muted); margin: 0; }
+
+.popover-header-badge.settings-version-badge {
+  color: var(--cyan-accent);
+  background-color: var(--cyan-bg);
+  border-color: var(--cyan-border);
+}
+
+.categories-nav.settings-tabs-nav {
+  gap: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+}
+
+.category-tab.settings-tab-btn {
+  font-size: 11px;
+  padding-bottom: 0.25rem;
+}
+
+.settings-tab-stack { display: flex; flex-direction: column; gap: 1rem; }
+.sysdesign-nodes-grid.settings-grid { gap: 1rem; }
+
+.settings-select-field { display: flex; flex-direction: column; gap: 0.25rem; }
+.resume-field-lbl.settings-field-lbl-icon { display: flex; align-items: center; gap: 0.25rem; }
+
+.practice-streak-card.settings-card { padding: 1rem; }
+.practice-streak-card.settings-card-lg { padding: 1.25rem; }
+.practice-streak-card.settings-card-stack { display: flex; flex-direction: column; gap: 1rem; }
+
+.settings-toggle-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.settings-toggle-row.with-border {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  padding-top: 1rem;
+}
+
+.settings-item-title { font-size: 12px; color: #fff; font-weight: bold; }
+.settings-item-desc { font-size: 10px; color: var(--text-muted); margin: 0; }
+
+.behavioral-rewrite-header.settings-preview-header {
+  color: var(--cyan-accent);
+  margin-bottom: 0.5rem;
+}
+
+.settings-editor-preview {
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background-color: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--panel-border);
+  font-family: var(--font-mono);
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.settings-goal-options { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.sandbox-back-btn.settings-goal-btn { flex: 1; }
+.sandbox-back-btn.settings-goal-btn.active-cyan { color: var(--cyan-accent); }
+.sandbox-back-btn.settings-goal-btn.active-amber { color: var(--amber-accent); }
+
+.settings-security-row { display: flex; gap: 0.5rem; align-items: center; }
+
+.sandbox-back-btn.settings-data-btn,
+.ide-reset-btn.settings-data-btn {
+  display: inline-flex;
+  gap: 0.5rem;
+  padding: 1rem;
+  justify-content: center;
+}
+
+.settings-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 1rem;
+}
+
+.settings-toast-msg { font-size: 11px; color: var(--emerald-accent); font-weight: bold; }
+.settings-footer-actions { display: flex; gap: 0.5rem; }

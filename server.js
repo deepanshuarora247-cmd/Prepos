@@ -10,11 +10,7 @@ const PORT = Number(process.env.PORT) || 5000;
 const DEFAULT_DB = {
   aptitudeAttempts: [],
   roadmapMilestones: {},
-  tutorials: {
-    bookmarkedIds: [],
-    likedIds: [],
-    completedIds: []
-  },
+  tutorials: { bookmarkedIds: [], likedIds: [], completedIds: [] },
   behavioralHistory: [],
   sysDesignHistory: []
 };
@@ -25,21 +21,14 @@ function readDb() {
       fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_DB, null, 2));
       return structuredClone(DEFAULT_DB);
     }
-    const raw = fs.readFileSync(DB_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_DB,
-      ...parsed,
-      tutorials: { ...DEFAULT_DB.tutorials, ...(parsed.tutorials || {}) }
-    };
+    const parsed = JSON.parse(fs.readFileSync(DB_PATH, "utf-8"));
+    return { ...DEFAULT_DB, ...parsed, tutorials: { ...DEFAULT_DB.tutorials, ...(parsed.tutorials || {}) } };
   } catch {
     return structuredClone(DEFAULT_DB);
   }
 }
 
-function writeDb(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
-}
+const writeDb = (data) => fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -56,9 +45,7 @@ function readJsonBody(req) {
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
-      if (body.length > 1e6) {
-        reject(new Error("Payload too large"));
-      }
+      if (body.length > 1e6) reject(new Error("Payload too large"));
     });
     req.on("end", () => {
       if (!body) return resolve({});
@@ -72,9 +59,7 @@ function readJsonBody(req) {
   });
 }
 
-function toggleArrayItem(arr, item) {
-  return arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item];
-}
+const toggleArrayItem = (arr, item) => (arr.includes(item) ? arr.filter((x) => x !== item) : [...arr, item]);
 
 function evaluateBehavioralAnswer({ response = "" }) {
   const words = response.trim().split(/\s+/).filter(Boolean);
@@ -85,15 +70,17 @@ function evaluateBehavioralAnswer({ response = "" }) {
   const hasAction = /(built|designed|implemented|debugged|led|proposed|wrote|refactored|migrated|tested)/i.test(text);
   const hasResult = /(result|reduced|increased|improved|delivered|resolved|saved|achieved|uptime|latency)/i.test(text);
 
-  let score = 70;
-  if (words.length >= 40) score += 8;
-  if (words.length >= 80) score += 6;
-  if (hasSituation) score += 3;
-  if (hasTask) score += 3;
-  if (hasAction) score += 4;
-  if (hasResult) score += 3;
-  if (hasNumbers) score += 3;
-  score = Math.min(98, score);
+  const score = Math.min(
+    98,
+    70 +
+      (words.length >= 40 ? 8 : 0) +
+      (words.length >= 80 ? 6 : 0) +
+      (hasSituation ? 3 : 0) +
+      (hasTask ? 3 : 0) +
+      (hasAction ? 4 : 0) +
+      (hasResult ? 3 : 0) +
+      (hasNumbers ? 3 : 0)
+  );
 
   return {
     score,
@@ -106,9 +93,7 @@ function evaluateBehavioralAnswer({ response = "" }) {
       },
       task: {
         status: hasTask ? "Pass" : "Needs Detail",
-        feedback: hasTask
-          ? "Explicitly defined your responsibility and goal."
-          : "Clarify what you personally owned in the scenario."
+        feedback: hasTask ? "Explicitly defined your responsibility and goal." : "Clarify what you personally owned in the scenario."
       },
       action: {
         status: hasAction ? "Strong" : "Fair",
@@ -129,32 +114,34 @@ function evaluateBehavioralAnswer({ response = "" }) {
 }
 
 function evaluateSystemDesign({ components = [] }) {
-  const hasCache = components.some((c) => c.type === "cache");
-  const hasDb = components.some((c) => c.type === "db");
-  const hasQueueOrService = components.some((c) => c.type === "service");
-  const hasLb = components.some((c) => c.type === "lb");
+  const has = (type) => components.some((c) => c.type === type);
+  const [hasCache, hasDb, hasQueueOrService, hasLb] = ["cache", "db", "service", "lb"].map(has);
 
-  let score = 45;
-  if (components.length >= 3) score += 15;
-  if (components.length > 5) score += 12;
-  if (hasCache) score += 8;
-  if (hasDb) score += 8;
-  if (hasQueueOrService) score += 6;
-  if (hasLb) score += 6;
-  score = Math.min(96, score);
+  const score = Math.min(
+    96,
+    45 +
+      (components.length >= 3 ? 15 : 0) +
+      (components.length > 5 ? 12 : 0) +
+      (hasCache ? 8 : 0) +
+      (hasDb ? 8 : 0) +
+      (hasQueueOrService ? 6 : 0) +
+      (hasLb ? 6 : 0)
+  );
 
-  const strengths = [];
-  if (hasLb) strengths.push("Entry load balancer / API gateway distributes traffic evenly.");
-  if (hasCache) strengths.push("Redis cache layer minimizes database read congestion.");
-  if (hasQueueOrService) strengths.push("Async service / message queue decouples write bursts.");
-  if (hasDb) strengths.push("Dedicated data storage layer supports persistence and replication.");
-  if (strengths.length === 0) strengths.push("Initial core component layout established.");
+  const strengths = [
+    hasLb && "Entry load balancer / API gateway distributes traffic evenly.",
+    hasCache && "Redis cache layer minimizes database read congestion.",
+    hasQueueOrService && "Async service / message queue decouples write bursts.",
+    hasDb && "Dedicated data storage layer supports persistence and replication."
+  ].filter(Boolean);
+  if (!strengths.length) strengths.push("Initial core component layout established.");
 
-  const improvements = [];
-  if (!hasCache) improvements.push("Add a distributed Redis cache to cut P99 read latency.");
-  if (!hasDb) improvements.push("Add a primary database with read replicas for durability.");
-  if (!hasQueueOrService) improvements.push("Introduce a Kafka queue to absorb traffic spikes asynchronously.");
-  improvements.push("Add Multi-AZ clustering and rate limiting for production fault tolerance.");
+  const improvements = [
+    !hasCache && "Add a distributed Redis cache to cut P99 read latency.",
+    !hasDb && "Add a primary database with read replicas for durability.",
+    !hasQueueOrService && "Introduce a Kafka queue to absorb traffic spikes asynchronously.",
+    "Add Multi-AZ clustering and rate limiting for production fault tolerance."
+  ].filter(Boolean);
 
   return {
     score,
@@ -169,19 +156,16 @@ function evaluateSystemDesign({ components = [] }) {
   };
 }
 
-export async function handleRequest(req, res) {
-  if (req.method === "OPTIONS") {
-    return sendJson(res, 204, {});
-  }
+const TUTORIAL_FIELDS = { bookmark: "bookmarkedIds", like: "likedIds", complete: "completedIds" };
 
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  const pathname = url.pathname;
+export async function handleRequest(req, res) {
+  if (req.method === "OPTIONS") return sendJson(res, 204, {});
+
+  const { pathname } = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   try {
-    // 1. Aptitude Quiz Attempts
     if (pathname === "/api/aptitude/attempts" && req.method === "GET") {
-      const db = readDb();
-      return sendJson(res, 200, { attempts: db.aptitudeAttempts });
+      return sendJson(res, 200, { attempts: readDb().aptitudeAttempts });
     }
 
     if (pathname === "/api/aptitude/attempts" && req.method === "POST") {
@@ -201,50 +185,35 @@ export async function handleRequest(req, res) {
       return sendJson(res, 201, { attempt, attempts: db.aptitudeAttempts });
     }
 
-    // 2. Roadmap Milestones
     if (pathname === "/api/roadmap/milestones" && req.method === "GET") {
-      const db = readDb();
-      return sendJson(res, 200, { completedMilestones: db.roadmapMilestones });
+      return sendJson(res, 200, { completedMilestones: readDb().roadmapMilestones });
     }
 
     const milestoneMatch = pathname.match(/^\/api\/roadmap\/milestones\/([^/]+)$/);
     if (milestoneMatch && req.method === "PUT") {
-      const milestoneId = decodeURIComponent(milestoneMatch[1]);
+      const id = decodeURIComponent(milestoneMatch[1]);
       const body = await readJsonBody(req);
       const db = readDb();
-      const nextValue =
-        typeof body.completed === "boolean" ? body.completed : !db.roadmapMilestones[milestoneId];
-      db.roadmapMilestones[milestoneId] = nextValue;
+      db.roadmapMilestones[id] = typeof body.completed === "boolean" ? body.completed : !db.roadmapMilestones[id];
       writeDb(db);
       return sendJson(res, 200, { completedMilestones: db.roadmapMilestones });
     }
 
-    // 3. Tutorials Bookmarks, Likes & Completions
     if (pathname === "/api/tutorials/state" && req.method === "GET") {
-      const db = readDb();
-      return sendJson(res, 200, db.tutorials);
+      return sendJson(res, 200, readDb().tutorials);
     }
 
     const tutorialMatch = pathname.match(/^\/api\/tutorials\/([^/]+)\/(bookmark|like|complete)$/);
     if (tutorialMatch && req.method === "POST") {
-      const tutorialId = decodeURIComponent(tutorialMatch[1]);
-      const action = tutorialMatch[2];
-      const fieldMap = {
-        bookmark: "bookmarkedIds",
-        like: "likedIds",
-        complete: "completedIds"
-      };
       const db = readDb();
-      const field = fieldMap[action];
-      db.tutorials[field] = toggleArrayItem(db.tutorials[field], tutorialId);
+      const field = TUTORIAL_FIELDS[tutorialMatch[2]];
+      db.tutorials[field] = toggleArrayItem(db.tutorials[field], decodeURIComponent(tutorialMatch[1]));
       writeDb(db);
       return sendJson(res, 200, db.tutorials);
     }
 
-    // 4. Behavioral Mock Evaluation & History
     if (pathname === "/api/mock/behavioral/history" && req.method === "GET") {
-      const db = readDb();
-      return sendJson(res, 200, { history: db.behavioralHistory });
+      return sendJson(res, 200, { history: readDb().behavioralHistory });
     }
 
     if (pathname === "/api/mock/behavioral/evaluate" && req.method === "POST") {
@@ -255,22 +224,15 @@ export async function handleRequest(req, res) {
       const evaluation = evaluateBehavioralAnswer(body);
       const db = readDb();
       db.behavioralHistory = [
-        {
-          id: Date.now(),
-          scenarioId: body.scenarioId || "custom",
-          score: evaluation.score,
-          createdAt: new Date().toISOString()
-        },
+        { id: Date.now(), scenarioId: body.scenarioId || "custom", score: evaluation.score, createdAt: new Date().toISOString() },
         ...db.behavioralHistory
       ].slice(0, 20);
       writeDb(db);
       return sendJson(res, 200, evaluation);
     }
 
-    // 5. System Design Mock Review & History
     if (pathname === "/api/mock/sysdesign/history" && req.method === "GET") {
-      const db = readDb();
-      return sendJson(res, 200, { history: db.sysDesignHistory });
+      return sendJson(res, 200, { history: readDb().sysDesignHistory });
     }
 
     if (pathname === "/api/mock/sysdesign/review" && req.method === "POST") {
@@ -302,7 +264,5 @@ export async function handleRequest(req, res) {
 export const server = http.createServer(handleRequest);
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  server.listen(PORT, () => {
-    console.log(`PrepOS REST API server listening on http://localhost:${PORT}`);
-  });
+  server.listen(PORT, () => console.log(`PrepOS REST API server listening on http://localhost:${PORT}`));
 }

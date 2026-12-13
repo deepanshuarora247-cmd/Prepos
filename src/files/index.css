@@ -71,6 +71,23 @@ a {
   text-decoration: none;
 }
 
+/* Shared Accent Tone Utilities */
+.tone-indigo  { color: var(--indigo-accent);  background-color: var(--indigo-bg);  border-color: var(--indigo-border); }
+.tone-purple  { color: var(--purple-accent);  background-color: var(--purple-bg);  border-color: var(--purple-border); }
+.tone-emerald { color: var(--emerald-accent); background-color: var(--emerald-bg); border-color: var(--emerald-border); }
+.tone-amber   { color: var(--amber-accent);   background-color: var(--amber-bg);   border-color: var(--amber-border); }
+.tone-cyan    { color: var(--cyan-accent);    background-color: var(--cyan-bg);    border-color: var(--cyan-border); }
+.tone-rose    { color: var(--rose-accent);    background-color: var(--rose-bg);    border-color: var(--rose-border); }
+.tone-orange  { color: var(--orange-accent);  background-color: var(--orange-bg);  border-color: var(--orange-border); }
+
+.tone-text-indigo  { color: var(--indigo-accent); }
+.tone-text-purple  { color: var(--purple-accent); }
+.tone-text-emerald { color: var(--emerald-accent); }
+.tone-text-amber   { color: var(--amber-accent); }
+.tone-text-cyan    { color: var(--cyan-accent); }
+.tone-text-rose    { color: var(--rose-accent); }
+.tone-text-orange  { color: var(--orange-accent); }
+
 
 ::-webkit-scrollbar {
   width: 8px;

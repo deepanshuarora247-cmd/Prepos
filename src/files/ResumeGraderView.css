@@ -1,5 +1,3 @@
-
-
 .resume-container {
   min-height: 100vh;
   width: 100%;
@@ -8,7 +6,6 @@
   font-family: var(--font-sans);
   position: relative;
 }
-
 
 .resume-header {
   position: sticky;
@@ -23,10 +20,30 @@
   justify-content: space-between;
 }
 
-.resume-header-left {
+.resume-header-left,
+.resume-header-title,
+.resume-banner-actions,
+.resume-exp-meta-fields {
   display: flex;
   align-items: center;
-  gap: 1rem;
+}
+
+.resume-header-left { gap: 1rem; }
+.resume-header-title { gap: 0.5rem; }
+.resume-header-title span { font-size: 1.125rem; font-weight: 700; color: #fff; }
+.resume-header-divider { font-size: 0.875rem; color: var(--text-muted); }
+
+.resume-header-title .q-solve-btn.resume-header-icon,
+.resume-header-title .q-solve-btn.resume-header-icon:hover {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  background-color: var(--amber-bg);
+  color: var(--amber-accent);
+  border-color: var(--amber-border);
+}
+
+.resume-header .ide-tab-btn.active {
+  background-color: var(--amber-accent);
 }
 
 .resume-back-btn {
@@ -44,31 +61,10 @@
   transition: all 0.2s ease;
 }
 
-.resume-back-btn:hover {
-  color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-
-.resume-header-divider {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
-.resume-header-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.resume-header-title span {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #fff;
-}
-
+.resume-back-btn:hover { color: var(--text-primary); border-color: rgba(255, 255, 255, 0.15); }
 
 .resume-main {
-  max-width: 80rem; 
+  max-width: 80rem;
   margin: 0 auto;
   padding: 2rem 1.5rem;
   position: relative;
@@ -78,23 +74,24 @@
   gap: 1.5rem;
 }
 
-.resume-banner-row {
+.resume-banner-row,
+.resume-sheet,
+.resume-sheet-header,
+.resume-experience-item,
+.resume-exp-header,
+.resume-exp-bullets-list,
+.resume-grader-scorecard {
   display: flex;
   flex-direction: column;
+}
+
+.resume-banner-row {
   gap: 1rem;
   border-radius: 1.5rem;
   border: 1px solid var(--panel-border);
   background: linear-gradient(to right, rgba(245, 158, 11, 0.15), rgba(15, 23, 42, 0.5), rgba(99, 102, 241, 0.15));
   backdrop-filter: blur(12px);
   padding: 1.5rem;
-}
-
-@media (min-width: 768px) {
-  .resume-banner-row {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
 }
 
 .resume-banner-title-box h2 {
@@ -105,13 +102,7 @@
   letter-spacing: -0.025em;
 }
 
-.resume-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  flex-wrap: wrap;
-}
-
+.resume-banner-actions { gap: 0.625rem; flex-wrap: wrap; }
 
 .resume-sheet {
   border-radius: 1.5rem;
@@ -119,48 +110,48 @@
   background-color: #0d1222;
   padding: 1.5rem;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-  display: flex;
-  flex-direction: column;
   gap: 1.5rem;
 }
 
-@media (min-width: 1024px) {
-  .resume-sheet {
-    padding: 2rem;
-  }
+.resume-sheet.resume-sheet-plain {
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  background-color: transparent;
+}
+
+.resume-banner-row .behavioral-banner-tag.tone-amber {
+  color: var(--amber-accent);
+  background-color: var(--amber-bg);
+  border-color: var(--amber-border);
+}
+
+.q-solve-btn.resume-print-btn {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
+.resume-container .sysdesign-audit-btn.resume-amber-btn,
+.resume-container .sysdesign-audit-btn.resume-amber-btn:hover:not(:disabled) {
+  background: var(--amber-accent);
+  border-color: var(--amber-border);
+  color: var(--bg-color);
 }
 
 .resume-sheet-header {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   padding-bottom: 1.5rem;
-  display: flex;
-  flex-direction: column;
   gap: 1rem;
 }
 
-.resume-sheet-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-}
-
-@media (min-width: 640px) {
-  .resume-sheet-grid-2 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
+.resume-sheet-grid-2,
 .resume-sheet-grid-4 {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
-@media (min-width: 640px) {
-  .resume-sheet-grid-4 {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
+.resume-sheet-grid-2 { grid-template-columns: 1fr; }
+.resume-sheet-grid-4 { grid-template-columns: repeat(2, 1fr); gap: 0.75rem; }
 
 .resume-field-lbl {
   font-size: 10px;
@@ -168,6 +159,22 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
+}
+
+.resume-field-lbl.resume-field-lbl-sm {
+  font-size: 9px;
+}
+
+.resume-field-lbl.resume-section-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--amber-accent);
+}
+
+.resume-field-lbl.resume-bullet-dot {
+  color: var(--amber-accent);
+  margin-top: 0.5rem;
 }
 
 .resume-input-text {
@@ -180,10 +187,27 @@
   color: #fff;
 }
 
-.resume-input-text:focus {
-  border-color: var(--amber-accent);
-}
+.resume-input-text:focus { border-color: var(--amber-accent); }
 
+.resume-input-text.resume-input-name { font-size: 1.25rem; font-weight: 800; padding: 0.5rem; }
+.resume-input-text.resume-input-role { color: var(--amber-accent); font-weight: 600; padding: 0.5rem; }
+.resume-input-text.resume-input-contact { font-size: 11px; padding: 0.375rem; }
+.resume-input-text.resume-input-contact.tone-text-cyan { color: var(--cyan-accent); }
+.resume-input-text.resume-input-contact.tone-text-indigo { color: var(--indigo-accent); }
+.resume-input-text.resume-input-skill { font-size: 12px; padding: 0.375rem; }
+.resume-input-text.resume-input-exp-role { font-size: 13px; font-weight: 700; width: 12rem; padding: 0.25rem; }
+.resume-input-text.resume-input-exp-company { font-size: 12px; font-weight: 600; color: var(--amber-accent); width: 8rem; padding: 0.25rem; }
+.resume-input-text.resume-input-exp-period { font-size: 11px; font-family: var(--font-mono); width: 8rem; text-align: right; padding: 0.25rem; }
+
+.behavioral-textarea-field.resume-summary-textarea { height: 6rem; }
+.behavioral-textarea-field.resume-bullet-textarea { height: 3.5rem; flex: 1; padding: 0.5rem; }
+.behavioral-textarea-field.resume-grader-textarea { height: 9rem; }
+
+.practice-streak-card.resume-skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
 
 .resume-experience-item {
   position: relative;
@@ -191,37 +215,95 @@
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 1rem;
   padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
   gap: 0.75rem;
 }
 
-.resume-exp-header {
+.resume-exp-header { gap: 0.75rem; }
+.resume-exp-meta-fields { gap: 0.5rem; flex-wrap: wrap; flex: 1; }
+.resume-exp-bullets-list { gap: 0.5rem; margin-top: 0.5rem; }
+
+.ide-reset-btn.resume-add-bullet-btn {
+  color: var(--indigo-accent);
+  width: fit-content;
+  display: inline-flex;
+  gap: 0.25rem;
+  border: none;
+  background: none;
+}
+
+.sysdesign-nodes-grid.resume-grader-form-grid {
+  grid-template-columns: 1fr;
+}
+
+.resume-grader-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.popover-body.resume-scanning-state {
+  color: var(--amber-accent);
+}
+
+.search-loader.resume-scanning-loader {
+  position: static;
+  margin: 1rem;
+  color: var(--amber-accent);
+}
+
+.popover-header-badge.resume-score-badge {
+  color: var(--amber-accent);
+  background-color: var(--amber-bg);
+  border-color: var(--amber-border);
+  width: fit-content;
+}
+
+.sysdesign-topic-title.resume-score-subtitle {
+  margin-top: 0.25rem;
+}
+
+.resume-grader-score-box {
+  text-align: right;
+}
+
+.practice-streak-card.resume-kw-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-}
-
-@media (min-width: 640px) {
-  .resume-exp-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.resume-exp-meta-fields {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
-  flex-wrap: wrap;
 }
 
-.resume-exp-bullets-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+.resume-kw-title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.resume-container .q-api-badge.tone-emerald {
+  background-color: var(--emerald-bg);
+  color: var(--emerald-accent);
+  border-color: var(--emerald-border);
+}
+
+.resume-container .q-api-badge.tone-rose {
+  background-color: var(--rose-bg);
+  color: var(--rose-accent);
+  border-color: var(--rose-border);
+}
+
+.resume-optimizer-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+.ide-example-label.resume-rewrite-before {
+  text-decoration: line-through;
+}
+
+.resume-rewrite-after {
+  color: var(--amber-accent);
+  font-weight: 500;
+  margin-top: 0.25rem;
 }
 
 .resume-exp-bullet-item {
@@ -232,78 +314,48 @@
   color: #cbd5e1;
 }
 
-.resume-bullet-input {
-  width: 100%;
-  background-color: rgba(0, 0, 0, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 0.5rem;
-  padding: 0.375rem 0.625rem;
-  font-size: 0.75rem;
-  color: #cbd5e1;
-  line-height: 1.5;
-}
-
-.resume-bullet-input:focus {
-  border-color: var(--amber-accent);
-}
-
-.resume-bullet-btn {
-  padding: 0.25rem;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.resume-bullet-btn:hover {
-  color: var(--rose-accent);
-}
-
+.resume-bullet-btn { padding: 0.25rem; color: var(--text-muted); cursor: pointer; }
+.resume-bullet-btn:hover { color: var(--rose-accent); }
 
 .resume-grader-scorecard {
   border-radius: 1rem;
   border: 1px solid var(--amber-border);
   background-color: rgba(245, 158, 11, 0.1);
   padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
   gap: 1.5rem;
 }
 
-.resume-grader-scorecard-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.resume-grader-score-large {
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--amber-accent);
-}
-
-
-@media print {
-  .no-print {
-    display: none !important;
-  }
-  .print-area {
-    border: none !important;
-    background: transparent !important;
-    color: #000000 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-  }
-  input, textarea {
-    background: transparent !important;
-    color: #000000 !important;
-    border: none !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-  }
-}
+.resume-grader-scorecard-header { display: flex; justify-content: space-between; align-items: center; }
+.resume-grader-score-large { font-size: 2rem; font-weight: 800; color: var(--amber-accent); }
 
 .resume-container button:disabled {
   opacity: 0.5 !important;
   cursor: not-allowed !important;
   pointer-events: none !important;
+}
+
+@media (min-width: 640px) {
+  .resume-sheet-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .resume-sheet-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .resume-exp-header { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+@media (min-width: 768px) {
+  .resume-banner-row { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+
+@media (min-width: 1024px) {
+  .resume-sheet { padding: 2rem; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  .print-area, input, textarea {
+    border: none !important;
+    background: transparent !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .print-area { margin: 0 !important; }
 }
