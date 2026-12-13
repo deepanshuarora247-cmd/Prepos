@@ -15,7 +15,7 @@ function renderDashboard() {
 
 describe("InterviewPrepDashboard", () => {
   // Verify initial dashboard layout and widgets
-  it("renders dashboard modules, readiness score, agenda, and branch track", () => {
+  it("renders dashboard modules, readiness score, agenda, and branch track", async () => {
     renderDashboard();
 
     expect(screen.getAllByText("PrepOS").length).toBeGreaterThan(0);
@@ -36,6 +36,10 @@ describe("InterviewPrepDashboard", () => {
     // Agenda & Question of the day
     expect(screen.getByText("3 items")).toBeInTheDocument();
     expect(screen.getByText("Question of the day")).toBeInTheDocument();
+
+    // Coding Problems Feed section
+    expect(screen.getByText("Coding Problems Feed")).toBeInTheDocument();
+    expect(await screen.findByText("Failed to load problems.")).toBeInTheDocument();
   });
 
   // Search bar filtering, empty state, clearing, and navigating to other views

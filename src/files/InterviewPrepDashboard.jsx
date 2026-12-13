@@ -12,6 +12,7 @@ import TutorialsView from "./TutorialsView.jsx";
 import AptitudeView from "./AptitudeView.jsx";
 import RoadmapView from "./RoadmapView.jsx";
 import LeaderboardView from "./LeaderboardView.jsx";
+import CodingProblems from "./CodingProblems.jsx";
 import PrepPlanSchedulerModal from "./PrepPlanSchedulerModal.jsx";
 import AddAgendaModal from "./addagendamodel.jsx";
 import CalendarModal from "./CalendarModal.jsx";
@@ -442,6 +443,8 @@ export default function InterviewPrepDashboard() {
             </div>
           </div>
         </div>
+
+        <CodingProblems />
 
         <footer className="dashboard-footer">
           <div className="footer-top">
