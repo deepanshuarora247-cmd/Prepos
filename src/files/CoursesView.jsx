@@ -1,26 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
-  ArrowLeft,
-  BookOpen,
-  Play,
-  CheckCircle2,
-  Clock,
-  Star,
-  Award,
-  Sparkles,
-  Flame,
-  Search,
-  Loader2,
-  Filter,
-  Users,
-  GraduationCap,
-  Globe,
-  GitBranch,
-  GitFork,
-  ExternalLink,
-  MessageSquare,
-  TrendingUp,
-  RefreshCw
+  ArrowLeft, BookOpen, Play, Star, Sparkles, Search, Loader2,
+  GraduationCap, Globe, ExternalLink, TrendingUp, RefreshCw
 } from "lucide-react";
 import CoursePlayerView from "./CoursePlayerView.jsx";
 import "./CoursesView.css";
@@ -28,8 +9,7 @@ import "./CoursesView.css";
 function StreakRing({ value, goal }) {
   const radius = 36;
   const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(value / goal, 1);
-  const strokeDashoffset = circumference - progress * circumference;
+  const strokeDashoffset = circumference - Math.min(value / goal, 1) * circumference;
 
   return (
     <div className="streak-ring-container">
@@ -172,50 +152,51 @@ function maxSubarraySum(arr, k) {
   }
 ];
 
+const TABS = [
+  { id: "catalogue", label: "Course Catalogue" },
+  { id: "live-github", label: "GitHub Project Finder" },
+  { id: "live-news", label: "Live Tech Feed" }
+];
+
+// Attach saved completion progress from localStorage to each course
+function mapCoursesWithProgress(courseList) {
+  const progressMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
+  return courseList.map((course) => {
+    const completedIds = Array.isArray(progressMap[course.id]) ? progressMap[course.id] : [];
+    let totalLessons = 0;
+    if (course.modules) {
+      for (const module of course.modules) {
+        if (module.lessons) totalLessons += module.lessons.length;
+      }
+    }
+    return {
+      ...course,
+      enrolled: Boolean(progressMap[course.id]),
+      completedCount: completedIds.length,
+      totalLessons
+    };
+  });
+}
+
 export const localCourseApi = {
-  // Basic REST API GET request for courses
   getCourses: async () => {
     try {
       const response = await fetch("/api/courses.json");
-      if (!response.ok) {
-        throw new Error(`REST API HTTP ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`REST API HTTP ${response.status}`);
       const data = await response.json();
-      const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-      return data.map((course) => {
-        const isEnrolled = !!enrolledMap[course.id];
-        const completedIds = Array.isArray(enrolledMap[course.id]) ? enrolledMap[course.id] : [];
-        const totalLessons = course.modules?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0;
-        return {
-          ...course,
-          enrolled: isEnrolled,
-          completedCount: completedIds.length,
-          totalLessons
-        };
-      });
-    } catch (err) {
-      console.warn("REST API unavailable, falling back to local dataset:", err);
-      const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-      return FALLBACK_COURSES.map((course) => {
-        const isEnrolled = !!enrolledMap[course.id];
-        const completedIds = Array.isArray(enrolledMap[course.id]) ? enrolledMap[course.id] : [];
-        const totalLessons = course.modules.reduce((acc, m) => acc + m.lessons.length, 0);
-        return {
-          ...course,
-          enrolled: isEnrolled,
-          completedCount: completedIds.length,
-          totalLessons
-        };
-      });
+      return mapCoursesWithProgress(data);
+    } catch (error) {
+      console.warn("REST API unavailable, falling back to local dataset:", error);
+      return mapCoursesWithProgress(FALLBACK_COURSES);
     }
   },
 
   enrollCourse: async (courseId) => {
     await new Promise((resolve) => setTimeout(resolve, 150));
-    const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-    if (!enrolledMap[courseId]) {
-      enrolledMap[courseId] = [];
-      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(enrolledMap));
+    const progressMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
+    if (!progressMap[courseId]) {
+      progressMap[courseId] = [];
+      localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
     }
   }
 };
@@ -223,52 +204,24 @@ export const localCourseApi = {
 export default function CoursesView({ onBackToDashboard }) {
   const [courses, setCourses] = useState([]);
   const [activeCourseId, setActiveCourseId] = useState(null);
-  const [activeTab, setActiveTab] = useState("catalogue"); 
+  const [activeTab, setActiveTab] = useState("catalogue");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-
-  
   const [liveRepos, setLiveRepos] = useState([]);
   const [isGithubLoading, setIsGithubLoading] = useState(false);
   const [liveNews, setLiveNews] = useState([]);
 
-  useEffect(() => {
-    loadCourses();
-  }, []);
-
-  // Basic REST API function to fetch courses using fetch()
   const loadCourses = async () => {
     setIsLoading(true);
     try {
-      // 1. Send HTTP GET request to REST API endpoint
       const response = await fetch("/api/courses.json");
-      if (!response.ok) {
-        throw new Error(`REST API HTTP ${response.status}`);
-      }
-
-      // 2. Parse JSON response
+      if (!response.ok) throw new Error(`REST API HTTP ${response.status}`);
       const data = await response.json();
-
-      // 3. Sync with local enrollment progress
-      const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-      const mapped = data.map((course) => {
-        const isEnrolled = !!enrolledMap[course.id];
-        const completedIds = Array.isArray(enrolledMap[course.id]) ? enrolledMap[course.id] : [];
-        const totalLessons = course.modules?.reduce((acc, m) => acc + (m.lessons?.length || 0), 0) || 0;
-        return {
-          ...course,
-          enrolled: isEnrolled,
-          completedCount: completedIds.length,
-          totalLessons
-        };
-      });
-
-      setCourses(mapped);
-    } catch (e) {
-      console.error("REST API call error, falling back:", e);
-      const fallbackData = await localCourseApi.getCourses();
-      setCourses(fallbackData);
+      setCourses(mapCoursesWithProgress(data));
+    } catch (error) {
+      console.error("REST API call error, falling back:", error);
+      setCourses(await localCourseApi.getCourses());
     } finally {
       setIsLoading(false);
     }
@@ -277,23 +230,24 @@ export default function CoursesView({ onBackToDashboard }) {
   const loadLiveGithubApi = async (query) => {
     setIsGithubLoading(true);
     try {
-      const res = await fetch(`https://api.github.com/search/repositories?q=${query}+topic:interview-prep&sort=stars&order=desc`);
-      const data = await res.json();
+      const response = await fetch(`https://api.github.com/search/repositories?q=${query}+topic:interview-prep&sort=stars&order=desc`);
+      const data = await response.json();
       if (data && data.items) {
-        const mapped = data.items.slice(0, 4).map((item) => ({
-          id: item.id,
-          name: item.name,
-          fullName: item.full_name,
-          stars: item.stargazers_count,
-          forks: item.forks_count,
-          description: item.description || "No description provided.",
-          url: item.html_url,
-          topics: item.topics || []
-        }));
-        setLiveRepos(mapped);
+        setLiveRepos(
+          data.items.slice(0, 4).map((item) => ({
+            id: item.id,
+            name: item.name,
+            fullName: item.full_name,
+            stars: item.stargazers_count,
+            forks: item.forks_count,
+            description: item.description || "No description provided.",
+            url: item.html_url,
+            topics: item.topics || []
+          }))
+        );
       }
-    } catch (e) {
-      console.error("Github API failed:", e);
+    } catch (error) {
+      console.error("Github API failed:", error);
     } finally {
       setIsGithubLoading(false);
     }
@@ -301,14 +255,12 @@ export default function CoursesView({ onBackToDashboard }) {
 
   const loadLiveNewsApi = async () => {
     try {
-      const topStoriesRes = await fetch("https://hacker-news.firebaseio.com/v0/topstories.json");
-      const ids = await topStoriesRes.json();
-      const sliceIds = ids.slice(0, 4);
-
-      const resolved = await Promise.all(
-        sliceIds.map(async (storyId) => {
-          const detailRes = await fetch(`https://hacker-news.firebaseio.com/v0/item/${storyId}.json`);
-          const story = await detailRes.json();
+      const topStoriesResponse = await fetch("https://hacker-news.firebaseio.com/v0/topstories.json");
+      const storyIds = await topStoriesResponse.json();
+      const stories = await Promise.all(
+        storyIds.slice(0, 4).map(async (storyId) => {
+          const storyResponse = await fetch(`https://hacker-news.firebaseio.com/v0/item/${storyId}.json`);
+          const story = await storyResponse.json();
           return {
             id: story.id,
             title: story.title,
@@ -320,25 +272,14 @@ export default function CoursesView({ onBackToDashboard }) {
           };
         })
       );
-      setLiveNews(resolved);
-    } catch (e) {
-      console.error("HN API failed:", e);
+      setLiveNews(stories);
+    } catch (error) {
+      console.error("HN API failed:", error);
     }
   };
 
-  const categories = [
-    "All",
-    ...Array.from(new Set(courses.map((c) => c.category).filter(Boolean)))
-  ];
-
-  const filteredCourses = courses.filter((c) => {
-    const matchesCat = selectedCategory === "All" || c.category === selectedCategory;
-    const matchesSearch = c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
-
   useEffect(() => {
+    loadCourses();
     loadLiveGithubApi("interview-prep");
     loadLiveNewsApi();
   }, []);
@@ -347,54 +288,118 @@ export default function CoursesView({ onBackToDashboard }) {
     try {
       await localCourseApi.enrollCourse(courseId);
       setActiveCourseId(courseId);
-    } catch (e) {
-      console.error("Failed to enroll course", e);
+    } catch (error) {
+      console.error("Failed to enroll course", error);
     }
   };
 
+  const handleBackToCourses = () => {
+    setActiveCourseId(null);
+    loadCourses();
+  };
+
   if (activeCourseId) {
-    return (
-      <CoursePlayerView
-        courseId={activeCourseId}
-        onBackToCourses={() => {
-          setActiveCourseId(null);
-          loadCourses();
-        }}
-      />
-    );
+    return <CoursePlayerView courseId={activeCourseId} onBackToCourses={handleBackToCourses} />;
   }
 
-  
-  const enrolledCourses = courses.filter((c) => c.enrolled);
-  const totalCompletedLessons = courses.reduce((acc, c) => acc + (c.completedCount || 0), 0);
-  const totalLessons = courses.reduce((acc, c) => acc + (c.totalLessons || 0), 0);
-  const overallPercent = totalLessons > 0 ? Math.round((totalCompletedLessons / totalLessons) * 100) : 0;
+  const categories = ["All"];
+  for (const course of courses) {
+    if (course.category && !categories.includes(course.category)) categories.push(course.category);
+  }
+  const query = searchQuery.toLowerCase();
+  const filteredCourses = courses.filter((course) => {
+    const matchesCategory = selectedCategory === "All" || course.category === selectedCategory;
+    const matchesSearch = course.title.toLowerCase().includes(query) || course.description.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+
+  // Sum enrolled courses and lesson counts across the catalog
+  let enrolledCount = 0;
+  let totalCompletedLessons = 0;
+  let totalLessons = 0;
+  for (const course of courses) {
+    if (course.enrolled) enrolledCount += 1;
+    totalCompletedLessons += course.completedCount || 0;
+    totalLessons += course.totalLessons || 0;
+  }
+  let overallPercent = 0;
+  if (totalLessons > 0) overallPercent = Math.round((totalCompletedLessons / totalLessons) * 100);
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory("All");
+  };
+
+  const renderCatalogueContent = () => {
+    if (isLoading) {
+      return (
+        <div className="courses-loading-container">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <p className="courses-loading-text">Calling REST API <code>GET /api/courses.json</code>...</p>
+        </div>
+      );
+    }
+
+    if (filteredCourses.length === 0) {
+      return (
+        <div className="courses-empty-container">
+          <BookOpen className="h-10 w-10 text-neutral-600" />
+          <h4 className="courses-empty-title">No courses found</h4>
+          <p className="courses-empty-desc">No courses match your search "{searchQuery}" in {selectedCategory}.</p>
+          <button onClick={handleClearFilters} className="courses-cat-btn active courses-empty-clear-btn">Clear Filters</button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="courses-grid-3">
+        {filteredCourses.map((course) => (
+          <div key={course.id} className="course-card">
+            <div className="course-card-top">
+              <span className="category-filter-badge active courses-card-badge">{course.category}</span>
+              <h3 className="course-card-title">{course.title}</h3>
+              <p className="course-card-desc">{course.description}</p>
+            </div>
+
+            <div>
+              <p className="course-card-instructor"><GraduationCap className="h-4 w-4" /> By {course.instructor}</p>
+              <div className="course-card-meta">
+                <span>{course.duration}</span>
+                <span>•</span>
+                <span className="course-card-rating"><Star className="h-3 w-3 fill-cyan-400" /> {course.rating}</span>
+              </div>
+
+              <button
+                onClick={() => handleEnrollOrContinue(course.id)}
+                className={`course-card-enroll-btn ${course.enrolled ? "enrolled" : ""}`}
+              >
+                {course.enrolled
+                  ? <><Play className="h-3.5 w-3.5" fill="currentColor" />Continue Learning</>
+                  : <><Sparkles className="h-3.5 w-3.5" />Enroll Now</>}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="courses-container">
-      
-      <div className="glow-bg-1" style={{ backgroundColor: "rgba(34, 211, 238, 0.08)" }} />
+      <div className="glow-bg-1 courses-glow-bg" />
 
-      
       <header className="courses-header">
         <div className="courses-header-left">
-          <button onClick={onBackToDashboard} className="courses-back-btn">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </button>
+          <button onClick={onBackToDashboard} className="courses-back-btn"><ArrowLeft className="h-3.5 w-3.5" /> Dashboard</button>
           <span className="courses-header-divider">/</span>
           <div className="courses-header-title">
-            <div className="q-solve-btn" style={{ padding: "0.25rem 0.5rem", borderRadius: "0.375rem", backgroundColor: "var(--cyan-bg)", color: "var(--cyan-accent)", borderColor: "var(--cyan-border)" }}>
-              <BookOpen className="h-4 w-4" />
-            </div>
+            <div className="q-solve-btn courses-header-icon"><BookOpen className="h-4 w-4" /></div>
             <span>Tech Masterclass Library</span>
           </div>
         </div>
       </header>
 
-      
       <main className="courses-main">
-        
         <div className="courses-banner">
           <div>
             <span className="courses-banner-tag">Developer Curriculum</span>
@@ -408,37 +413,25 @@ export default function CoursesView({ onBackToDashboard }) {
             <div className="courses-stat-circle-group">
               <StreakRing value={overallPercent} goal={100} />
               <div className="courses-stat-info">
-                <span className="courses-stat-title">{enrolledCourses.length}</span>
+                <span className="courses-stat-title">{enrolledCount}</span>
                 <span className="courses-stat-lbl">Enrolled Courses</span>
               </div>
             </div>
           </div>
         </div>
 
-        
         <div className="courses-filter-row">
           <div className="courses-tabs">
-            <button
-              onClick={() => setActiveTab("catalogue")}
-              className={`courses-tab-btn ${activeTab === "catalogue" ? "active" : ""}`}
-            >
-              Course Catalogue
-              {activeTab === "catalogue" && <div className="courses-tab-indicator" />}
-            </button>
-            <button
-              onClick={() => setActiveTab("live-github")}
-              className={`courses-tab-btn ${activeTab === "live-github" ? "active" : ""}`}
-            >
-              GitHub Project Finder
-              {activeTab === "live-github" && <div className="courses-tab-indicator" />}
-            </button>
-            <button
-              onClick={() => setActiveTab("live-news")}
-              className={`courses-tab-btn ${activeTab === "live-news" ? "active" : ""}`}
-            >
-              Live Tech Feed
-              {activeTab === "live-news" && <div className="courses-tab-indicator" />}
-            </button>
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`courses-tab-btn ${activeTab === tab.id ? "active" : ""}`}
+              >
+                {tab.label}
+                {activeTab === tab.id && <div className="courses-tab-indicator" />}
+              </button>
+            ))}
           </div>
 
           {activeTab === "catalogue" && (
@@ -447,7 +440,7 @@ export default function CoursesView({ onBackToDashboard }) {
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search Courses"
                 className="search-input-field"
               />
@@ -455,119 +448,34 @@ export default function CoursesView({ onBackToDashboard }) {
           )}
         </div>
 
-        {/* Category Filter Pills & REST API Status Bar */}
-        {activeTab === "catalogue" && (
-          <div className="courses-category-bar">
-            <div className="courses-category-pills">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`courses-cat-btn ${selectedCategory === cat ? "active" : ""}`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="courses-api-bar">
-              <span className="courses-api-badge">
-                <Globe className="h-3 w-3" />
-                REST API: /api/courses.json
-              </span>
-              <button
-                onClick={loadCourses}
-                className="courses-api-refresh-btn"
-                title="Fetch latest from REST API"
-              >
-                <RefreshCw className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`} />
-                Fetch API
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Course Catalogue Grid / Loading / Empty States */}
         {activeTab === "catalogue" && (
           <>
-            {isLoading ? (
-              <div className="courses-loading-container">
-                <Loader2 className="h-8 w-8 animate-spin" />
-                <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>
-                  Calling REST API <code>GET /api/courses.json</code>...
-                </p>
-              </div>
-            ) : filteredCourses.length === 0 ? (
-              <div className="courses-empty-container">
-                <BookOpen className="h-10 w-10 text-neutral-600" />
-                <h4 style={{ color: "#fff", fontSize: "15px" }}>No courses found</h4>
-                <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                  No courses match your search "{searchQuery}" in {selectedCategory}.
-                </p>
-                <button
-                  onClick={() => {
-                    setSearchQuery("");
-                    setSelectedCategory("All");
-                  }}
-                  className="courses-cat-btn active"
-                  style={{ marginTop: "0.5rem" }}
-                >
-                  Clear Filters
-                </button>
-              </div>
-            ) : (
-              <div className="courses-grid-3">
-                {filteredCourses.map((c) => (
-                  <div key={c.id} className="course-card">
-                    <div className="course-card-top">
-                      <span className="category-filter-badge active" style={{ width: "fit-content" }}>
-                        {c.category}
-                      </span>
-                      <h3 className="course-card-title">{c.title}</h3>
-                      <p className="course-card-desc">{c.description}</p>
-                    </div>
-
-                    <div>
-                      <p className="course-card-instructor">
-                        <GraduationCap className="h-4 w-4" /> By {c.instructor}
-                      </p>
-                      <div className="course-card-meta">
-                        <span>{c.duration}</span>
-                        <span>•</span>
-                        <span style={{ color: "var(--cyan-accent)", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                          <Star className="h-3 w-3 fill-cyan-400" /> {c.rating}
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={() => handleEnrollOrContinue(c.id)}
-                        className={`course-card-enroll-btn ${c.enrolled ? "enrolled" : ""}`}
-                      >
-                        {c.enrolled ? (
-                          <>
-                            <Play className="h-3.5 w-3.5" fill="currentColor" />
-                            Continue Learning
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-3.5 w-3.5" />
-                            Enroll Now
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
+            <div className="courses-category-bar">
+              <div className="courses-category-pills">
+                {categories.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => setSelectedCategory(category)}
+                    className={`courses-cat-btn ${selectedCategory === category ? "active" : ""}`}
+                  >
+                    {category}
+                  </button>
                 ))}
               </div>
-            )}
+
+              <div className="courses-api-bar">
+                <span className="courses-api-badge"><Globe className="h-3 w-3" />REST API: /api/courses.json</span>
+                <button onClick={loadCourses} className="courses-api-refresh-btn" title="Fetch latest from REST API"><RefreshCw className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`} /> Fetch API</button>
+              </div>
+            </div>
+            {renderCatalogueContent()}
           </>
         )}
 
-        
         {activeTab === "live-github" && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl border border-white/10 bg-[#0c101d] flex items-center justify-between">
-              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+              <div className="courses-feed-header-left">
                 <Globe className="h-5 w-5 text-indigo-400" />
                 <div>
                   <h3 className="text-sm font-bold text-white">Live GitHub Repositories API Search</h3>
@@ -575,35 +483,25 @@ export default function CoursesView({ onBackToDashboard }) {
                 </div>
               </div>
             </div>
-
             {isGithubLoading ? (
-              <div className="popover-body" style={{ color: "var(--indigo-accent)" }}>
-                <Loader2 className="search-loader" style={{ position: "static", margin: "1rem" }} />
+              <div className="popover-body courses-github-loading">
+                <Loader2 className="search-loader courses-github-loader" />
                 Fetching repos from GitHub api.github.com...
               </div>
             ) : (
-              <div className="sysdesign-nodes-grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+              <div className="sysdesign-nodes-grid courses-repos-grid">
                 {liveRepos.map((repo) => (
-                  <div key={repo.id} className="course-card" style={{ justifyContent: "space-between" }}>
+                  <div key={repo.id} className="course-card">
                     <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start" }}>
-                        <h4 className="course-card-title" style={{ fontSize: "14px", marginTop: 0 }}>{repo.name}</h4>
-                        <div style={{ display: "flex", gap: "0.5rem", fontSize: "10px", color: "var(--cyan-accent)" }}>
-                          <span style={{ display: "flex", alignItems: "center", gap: "0.125rem" }}><Star className="h-3 w-3 fill-cyan-400" /> {repo.stars}</span>
+                      <div className="courses-repo-header">
+                        <h4 className="course-card-title courses-repo-title">{repo.name}</h4>
+                        <div className="courses-repo-stars">
+                          <span className="courses-repo-star-item"><Star className="h-3 w-3 fill-cyan-400" /> {repo.stars}</span>
                         </div>
                       </div>
-                      <p className="course-card-desc" style={{ height: "3rem", overflow: "hidden" }}>{repo.description}</p>
+                      <p className="course-card-desc courses-repo-desc">{repo.description}</p>
                     </div>
-
-                    <a
-                      href="#"
-                      onClick={function(e) {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      className="course-card-enroll-btn enrolled"
-                      style={{ textDecoration: "none", display: "inline-flex", gap: "0.5rem", opacity: 0.5, cursor: "not-allowed" }}
-                    >
+                    <a href="#" onClick={(event) => { event.preventDefault(); event.stopPropagation(); }} className="course-card-enroll-btn enrolled courses-repo-link-disabled">
                       Explore Repo <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -613,52 +511,35 @@ export default function CoursesView({ onBackToDashboard }) {
           </div>
         )}
 
-        
         {activeTab === "live-news" && (
           <div className="space-y-4">
             <div className="p-4 rounded-2xl border border-white/10 bg-[#0c101d] flex items-center justify-between">
-              <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+              <div className="courses-feed-header-left">
                 <TrendingUp className="h-5 w-5 text-amber-400" />
                 <div>
                   <h3 className="text-sm font-bold text-white">HackerNews Live Firebase API Feed</h3>
                   <p className="text-xs text-neutral-400">Real-time developer discussions and tech industry news.</p>
                 </div>
               </div>
-              <button
-                onClick={loadLiveNewsApi}
-                className="ide-reset-btn"
-                style={{ padding: "0.375rem 0.75rem", border: "1px solid var(--panel-border)", borderRadius: "0.5rem", background: "rgba(255,255,255,0.05)" }}
-              >
-                <RefreshCw className="h-3.5 w-3.5" /> Refresh
-              </button>
+              <button onClick={loadLiveNewsApi} className="ide-reset-btn courses-news-refresh-btn"><RefreshCw className="h-3.5 w-3.5" /> Refresh</button>
             </div>
 
-            <div className="table-body-rows" style={{ gap: "0.75rem" }}>
-              {liveNews.map((news) => (
-                <div
-                  key={news.id}
-                  className="table-row-item"
-                  style={{ border: "1px solid var(--panel-border)", borderRadius: "0.75rem", padding: "1rem" }}
-                >
-                  <div style={{ gridColumn: "span 12" }}>
-                    <a
-                      href={news.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="q-title-btn"
-                      style={{ display: "inline-flex", alignItems: "center", gap: "0.375rem" }}
-                    >
-                      {news.title}
+            <div className="table-body-rows courses-news-list">
+              {liveNews.map((story) => (
+                <div key={story.id} className="table-row-item courses-news-item">
+                  <div className="courses-news-col">
+                    <a href={story.url} target="_blank" rel="noopener noreferrer" className="q-title-btn courses-news-link">
+                      {story.title}
                       <ExternalLink className="h-3.5 w-3.5 text-neutral-500" />
                     </a>
-                    <div style={{ display: "flex", gap: "0.75rem", fontSize: "11px", color: "var(--text-muted)", marginTop: "0.375rem" }}>
-                      <span>Posted by @{news.by}</span>
+                    <div className="courses-news-meta">
+                      <span>Posted by @{story.by}</span>
                       <span>•</span>
-                      <span style={{ color: "var(--amber-accent)" }}>{news.score} points</span>
+                      <span className="courses-news-score">{story.score} points</span>
                       <span>•</span>
-                      <span>{news.comments} comments</span>
+                      <span>{story.comments} comments</span>
                       <span>•</span>
-                      <span>{news.time}</span>
+                      <span>{story.time}</span>
                     </div>
                   </div>
                 </div>

@@ -1,27 +1,7 @@
 import React, { useState } from "react";
 import {
-  ArrowLeft,
-  FileText,
-  Upload,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  Award,
-  Zap,
-  RotateCcw,
-  Target,
-  FileCode,
-  Edit3,
-  Copy,
-  Check,
-  Plus,
-  Trash2,
-  Briefcase,
-  GraduationCap,
-  Wrench,
-  Download,
-  Printer,
-  Loader2
+  ArrowLeft, FileText, Sparkles, Copy, Check,
+  Plus, Trash2, Briefcase, Wrench, Printer, Loader2
 } from "lucide-react";
 import ResumeReviewForm from "./ResumeReviewForm.jsx";
 import "./ResumeGraderView.css";
@@ -67,13 +47,7 @@ const PRESET_TEMPLATES = {
         ]
       }
     ],
-    education: [
-      {
-        institution: "University of California, Berkeley",
-        degree: "B.S. in Computer Science & Engineering",
-        year: "2016 - 2020"
-      }
-    ]
+    education: [{ institution: "University of California, Berkeley", degree: "B.S. in Computer Science & Engineering", year: "2016 - 2020" }]
   },
   backend: {
     title: "Backend & Systems Infrastructure Specialist",
@@ -115,23 +89,44 @@ const PRESET_TEMPLATES = {
         ]
       }
     ],
-    education: [
-      {
-        institution: "University of Washington, Seattle",
-        degree: "B.S. in Computer Science",
-        year: "2015 - 2019"
-      }
-    ]
+    education: [{ institution: "University of Washington, Seattle", degree: "B.S. in Computer Science", year: "2015 - 2019" }]
   }
 };
 
+const TABS = [
+  { id: "form", label: "Review Form" },
+  { id: "builder", label: "Resume Builder" },
+  { id: "grader", label: "ATS Grader" }
+];
+
+const HEADER_FIELDS = [
+  { key: "fullName", label: "Full Name", inputClass: "resume-input-name" },
+  { key: "role", label: "Target Role Title", inputClass: "resume-input-role" }
+];
+
+const CONTACT_FIELDS = [
+  { key: "email", label: "Email", toneClass: "" },
+  { key: "phone", label: "Phone", toneClass: "" },
+  { key: "github", label: "GitHub", toneClass: "tone-text-cyan" },
+  { key: "linkedin", label: "LinkedIn", toneClass: "tone-text-indigo" }
+];
+
+const SKILL_FIELDS = [
+  { key: "languages", label: "Languages" },
+  { key: "frameworks", label: "Frameworks & Libraries" },
+  { key: "cloud", label: "Cloud & DevOps" },
+  { key: "databases", label: "Databases & Architecture" }
+];
+
+const GRADER_ROLES = ["Full Stack Engineer", "Backend Software Engineer", "Frontend Lead Engineer", "System Architect"];
+
+const SELECT_CLASS = "bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 cursor-pointer";
+
 export default function ResumeGraderView({ onBackToDashboard }) {
-  const [activeTab, setActiveTab] = useState("form"); 
+  const [activeTab, setActiveTab] = useState("form");
   const [templateKey, setTemplateKey] = useState("fullstack");
   const [resumeData, setResumeData] = useState(PRESET_TEMPLATES.fullstack);
   const [copied, setCopied] = useState(false);
-
-  
   const [targetRole, setTargetRole] = useState("Full Stack Engineer");
   const [resumeText, setResumeText] = useState("");
   const [isScanning, setIsScanning] = useState(false);
@@ -142,93 +137,59 @@ export default function ResumeGraderView({ onBackToDashboard }) {
     setResumeData(PRESET_TEMPLATES[key]);
   };
 
-  const handleUpdateField = (field, val) => {
-    setResumeData((prev) => ({
-      ...prev,
-      [field]: val
-    }));
+  const updateField = (field, value) => setResumeData({ ...resumeData, [field]: value });
+  const updateSkill = (section, value) => setResumeData({ ...resumeData, skills: { ...resumeData.skills, [section]: value } });
+
+  // Update a top-level field (role, company, or period) on one experience entry
+  const updateExperienceField = (experienceId, field, value) => {
+    const updated = resumeData.experience.map((item) => (item.id === experienceId ? { ...item, [field]: value } : item));
+    setResumeData({ ...resumeData, experience: updated });
   };
 
-  const handleUpdateSkill = (section, val) => {
-    setResumeData((prev) => ({
-      ...prev,
-      skills: {
-        ...prev.skills,
-        [section]: val
-      }
-    }));
+  const setExperienceBullets = (experienceId, nextBullets) => {
+    const updated = resumeData.experience.map((item) => (item.id === experienceId ? { ...item, bullets: nextBullets } : item));
+    setResumeData({ ...resumeData, experience: updated });
   };
 
-  const handleUpdateBullet = (expId, bulletIdx, val) => {
-    setResumeData((prev) => ({
-      ...prev,
-      experience: prev.experience.map((exp) => {
-        if (exp.id !== expId) return exp;
-        const newBullets = [...exp.bullets];
-        newBullets[bulletIdx] = val;
-        return { ...exp, bullets: newBullets };
-      })
-    }));
+  const updateBullet = (experienceId, bulletIndex, value) => {
+    const entry = resumeData.experience.find((item) => item.id === experienceId);
+    setExperienceBullets(experienceId, entry.bullets.map((bullet, index) => (index === bulletIndex ? value : bullet)));
   };
 
-  const handleAddBullet = (expId) => {
-    setResumeData((prev) => ({
-      ...prev,
-      experience: prev.experience.map((exp) => {
-        if (exp.id !== expId) return exp;
-        return { ...exp, bullets: [...exp.bullets, "New high-impact action achievement bullet point"] };
-      })
-    }));
+  const removeBullet = (experienceId, bulletIndex) => {
+    const entry = resumeData.experience.find((item) => item.id === experienceId);
+    setExperienceBullets(experienceId, entry.bullets.filter((_bullet, index) => index !== bulletIndex));
   };
 
-  const handleDeleteBullet = (expId, bulletIdx) => {
-    setResumeData((prev) => ({
-      ...prev,
-      experience: prev.experience.map((exp) => {
-        if (exp.id !== expId) return exp;
-        return { ...exp, bullets: exp.bullets.filter((_, idx) => idx !== bulletIdx) };
-      })
-    }));
+  const addBullet = (experienceId) => {
+    const entry = resumeData.experience.find((item) => item.id === experienceId);
+    setExperienceBullets(experienceId, [...entry.bullets, "New high-impact action achievement bullet point"]);
   };
 
-  const handlePrintPdf = () => {
-    window.print();
-  };
-
+  // Copy a plain-text version of the resume to the clipboard
   const handleCopyFormattedText = () => {
-    const skillsText = `Skills:\n- Languages: ${resumeData.skills.languages}\n- Frameworks: ${resumeData.skills.frameworks}\n- Cloud: ${resumeData.skills.cloud}\n- Databases: ${resumeData.skills.databases}`;
-    const expText = resumeData.experience
-      .map((e) => `${e.role} at ${e.company} (${e.period}):\n${e.bullets.map((b) => `  * ${b}`).join("\n")}`)
+    const { fullName, role, email, phone, location, summary, skills, experience } = resumeData;
+    const skillsText = `Skills:\n- Languages: ${skills.languages}\n- Frameworks: ${skills.frameworks}\n- Cloud: ${skills.cloud}\n- Databases: ${skills.databases}`;
+    const experienceText = experience
+      .map((item) => `${item.role} at ${item.company} (${item.period}):\n${item.bullets.map((bullet) => `  * ${bullet}`).join("\n")}`)
       .join("\n\n");
-    const fullText = `${resumeData.fullName}\n${resumeData.role}\n${resumeData.email} | ${resumeData.phone}\n${resumeData.location}\n\nSummary:\n${resumeData.summary}\n\n${skillsText}\n\nExperience:\n${expText}`;
-
-    navigator.clipboard.writeText(fullText);
+    navigator.clipboard.writeText(`${fullName}\n${role}\n${email} | ${phone}\n${location}\n\nSummary:\n${summary}\n\n${skillsText}\n\nExperience:\n${experienceText}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleScanCurrentTemplate = () => {
-    
-    const expText = resumeData.experience.map((e) => e.bullets.join(" ")).join(" ");
-    const fullText = `${resumeData.summary} ${resumeData.skills.languages} ${resumeData.skills.frameworks} ${resumeData.skills.cloud} ${resumeData.skills.databases} ${expText}`;
-    setResumeText(fullText);
-    setTargetRole(resumeData.role);
-    setActiveTab("grader");
-    setTimeout(() => {
-      handleScanResume(fullText);
-    }, 50);
-  };
-
+  // Simulate an ATS keyword and impact scan
   const handleScanResume = (textToScan = null) => {
     const rawText = textToScan || resumeText;
     if (!rawText || rawText.trim().length < 20) return;
     setIsScanning(true);
-
     setTimeout(() => {
+      const hasInfraKeywords = rawText.includes("Cassandra") || rawText.includes("Kubernetes");
+      let overallScore = 78;
+      if (hasInfraKeywords) overallScore = 92;
       setIsScanning(false);
-      
       setScanResult({
-        overallScore: rawText.includes("Cassandra") || rawText.includes("Kubernetes") ? 92 : 78,
+        overallScore,
         matchedKeywords: ["React", "TypeScript", "Node.js", "Redis", "Distributed System", "QPS", "Microservices", "Docker"],
         missingKeywords: ["GraphQL", "Kubernetes", "OAuth2", "gRPC", "Prometheus"],
         actionVerbSuggestions: [
@@ -239,323 +200,143 @@ export default function ResumeGraderView({ onBackToDashboard }) {
     }, 850);
   };
 
+  const handleScanCurrentTemplate = () => {
+    const { summary, skills, experience, role } = resumeData;
+    const bulletText = experience.map((item) => item.bullets.join(" ")).join(" ");
+    const fullText = [summary, skills.languages, skills.frameworks, skills.cloud, skills.databases, bulletText].join(" ");
+    setResumeText(fullText);
+    setTargetRole(role);
+    setActiveTab("grader");
+    setTimeout(() => handleScanResume(fullText), 50);
+  };
+
+  const keywordSections = scanResult ? [
+    { title: "Matched Key Skills", keywords: scanResult.matchedKeywords, tone: "emerald", prefix: "" },
+    { title: "Missing Keywords", keywords: scanResult.missingKeywords, tone: "rose", prefix: "+ " }
+  ] : [];
+
   return (
     <div className="resume-container">
-      
       <header className="resume-header no-print">
         <div className="resume-header-left">
-          <button onClick={onBackToDashboard} className="resume-back-btn">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </button>
+          <button onClick={onBackToDashboard} className="resume-back-btn"><ArrowLeft className="h-3.5 w-3.5" /> Dashboard</button>
           <span className="resume-header-divider">/</span>
           <div className="resume-header-title">
-            <div className="q-solve-btn" style={{ padding: "0.25rem 0.5rem", borderRadius: "0.375rem", backgroundColor: "var(--amber-bg)", color: "var(--amber-accent)", borderColor: "var(--amber-border)" }}>
-              <FileText className="h-4 w-4" />
-            </div>
+            <div className="q-solve-btn resume-header-icon"><FileText className="h-4 w-4" /></div>
             <span>Resume Grader & ATS</span>
           </div>
         </div>
-
         <div className="ide-tab-group">
-          <button
-            onClick={() => setActiveTab("form")}
-            className={`ide-tab-btn ${activeTab === "form" ? "active" : ""}`}
-            style={{ backgroundColor: activeTab === "form" ? "var(--amber-accent)" : undefined }}
-          >
-            Review Form
-          </button>
-          <button
-            onClick={() => setActiveTab("builder")}
-            className={`ide-tab-btn ${activeTab === "builder" ? "active" : ""}`}
-            style={{ backgroundColor: activeTab === "builder" ? "var(--amber-accent)" : undefined }}
-          >
-            Resume Builder
-          </button>
-          <button
-            onClick={() => setActiveTab("grader")}
-            className={`ide-tab-btn ${activeTab === "grader" ? "active" : ""}`}
-            style={{ backgroundColor: activeTab === "grader" ? "var(--amber-accent)" : undefined }}
-          >
-            ATS Grader
-          </button>
+          {TABS.map((tab) => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`ide-tab-btn ${activeTab === tab.id ? "active" : ""}`}>
+              {tab.label}
+            </button>
+          ))}
         </div>
       </header>
 
-      
       <main className="resume-main">
-        {activeTab === "form" && (
-          <ResumeReviewForm onNavigateBack={onBackToDashboard} />
-        )}
+        {activeTab === "form" && <ResumeReviewForm onNavigateBack={onBackToDashboard} />}
 
         {activeTab === "builder" && (
-          
-          <div className="resume-sheet" style={{ border: "none", boxShadow: "none", padding: 0, backgroundColor: "transparent" }}>
-            
+          <div className="resume-sheet resume-sheet-plain">
             <div className="resume-banner-row no-print">
               <div className="resume-banner-title-box">
-                <span className="behavioral-banner-tag" style={{ color: "var(--amber-accent)", backgroundColor: "var(--amber-bg)", borderColor: "var(--amber-border)" }}>
-                  Interactive Resume Builder
-                </span>
+                <span className="behavioral-banner-tag tone-amber">Interactive Resume Builder</span>
                 <h2>FAANG Tech Resume Template</h2>
-                <p className="behavioral-banner-desc">
-                  Edit fields inline, optimize bullet points, and print as PDF or export formatting.
-                </p>
+                <p className="behavioral-banner-desc">Edit fields inline, optimize bullet points, and print as PDF or export formatting.</p>
               </div>
-
               <div className="resume-banner-actions">
-                <select
-                  value={templateKey}
-                  onChange={(e) => handleTemplateChange(e.target.value)}
-                  className="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 cursor-pointer"
-                >
+                <select value={templateKey} onChange={(event) => handleTemplateChange(event.target.value)} className={SELECT_CLASS}>
                   <option value="fullstack">Full Stack Engineer Template</option>
                   <option value="backend">Backend & Infrastructure Template</option>
                 </select>
-
-                <button
-                  onClick={handleCopyFormattedText}
-                  className="sandbox-back-btn"
-                  disabled
-                >
+                <button onClick={handleCopyFormattedText} className="sandbox-back-btn" disabled>
                   {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? "Copied!" : "Copy Text"}
                 </button>
-
-                <button
-                  onClick={handlePrintPdf}
-                  className="q-solve-btn"
-                  style={{ display: "inline-flex", gap: "0.5rem" }}
-                  disabled
-                >
-                  <Printer className="h-3.5 w-3.5" />
-                  Print / Export PDF
-                </button>
-
-                <button
-                  onClick={handleScanCurrentTemplate}
-                  className="sysdesign-audit-btn"
-                  style={{ backgroundColor: "var(--amber-accent)", borderColor: "var(--amber-border)", color: "var(--bg-color)" }}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Grade Resume
-                </button>
+                <button onClick={() => window.print()} className="q-solve-btn resume-print-btn" disabled><Printer className="h-3.5 w-3.5" /> Print / Export PDF</button>
+                <button onClick={handleScanCurrentTemplate} className="sysdesign-audit-btn resume-amber-btn"><Sparkles className="h-3.5 w-3.5" /> Grade Resume</button>
               </div>
             </div>
 
-            
             <div className="resume-sheet print-area">
-              
               <div className="resume-sheet-header">
                 <div className="resume-sheet-grid-2">
-                  <div>
-                    <label className="resume-field-lbl no-print">Full Name</label>
-                    <input
-                      type="text"
-                      value={resumeData.fullName}
-                      onChange={(e) => handleUpdateField("fullName", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "1.25rem", fontWeight: "extrabold", padding: "0.5rem" }}
-                    />
-                  </div>
-                  <div>
-                    <label className="resume-field-lbl no-print">Target Role Title</label>
-                    <input
-                      type="text"
-                      value={resumeData.role}
-                      onChange={(e) => handleUpdateField("role", e.target.value)}
-                      className="resume-input-text"
-                      style={{ color: "var(--amber-accent)", fontWeight: "600", padding: "0.5rem" }}
-                    />
-                  </div>
+                  {HEADER_FIELDS.map((field) => (
+                    <div key={field.key}>
+                      <label className="resume-field-lbl no-print">{field.label}</label>
+                      <input type="text" value={resumeData[field.key]} onChange={(event) => updateField(field.key, event.target.value)} className={`resume-input-text ${field.inputClass}`} />
+                    </div>
+                  ))}
                 </div>
-
                 <div className="resume-sheet-grid-4">
-                  <div>
-                    <label className="resume-field-lbl no-print" style={{ fontSize: "9px" }}>Email</label>
-                    <input
-                      type="text"
-                      value={resumeData.email}
-                      onChange={(e) => handleUpdateField("email", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "11px", padding: "0.375rem" }}
-                    />
-                  </div>
-                  <div>
-                    <label className="resume-field-lbl no-print" style={{ fontSize: "9px" }}>Phone</label>
-                    <input
-                      type="text"
-                      value={resumeData.phone}
-                      onChange={(e) => handleUpdateField("phone", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "11px", padding: "0.375rem" }}
-                    />
-                  </div>
-                  <div>
-                    <label className="resume-field-lbl no-print" style={{ fontSize: "9px" }}>GitHub</label>
-                    <input
-                      type="text"
-                      value={resumeData.github}
-                      onChange={(e) => handleUpdateField("github", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "11px", padding: "0.375rem", color: "var(--cyan-accent)" }}
-                    />
-                  </div>
-                  <div>
-                    <label className="resume-field-lbl no-print" style={{ fontSize: "9px" }}>LinkedIn</label>
-                    <input
-                      type="text"
-                      value={resumeData.linkedin}
-                      onChange={(e) => handleUpdateField("linkedin", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "11px", padding: "0.375rem", color: "var(--indigo-accent)" }}
-                    />
-                  </div>
+                  {CONTACT_FIELDS.map((field) => (
+                    <div key={field.key}>
+                      <label className="resume-field-lbl resume-field-lbl-sm no-print">{field.label}</label>
+                      <input type="text" value={resumeData[field.key]} onChange={(event) => updateField(field.key, event.target.value)} className={`resume-input-text resume-input-contact ${field.toneClass}`} />
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              
               <div className="sysdesign-reqs-section">
-                <span className="resume-field-lbl" style={{ display: "flex", alignItems: "center", gap: "0.375rem", color: "var(--amber-accent)" }}>
-                  <FileText className="h-3.5 w-3.5 no-print" /> Professional Summary
-                </span>
-                <textarea
-                  value={resumeData.summary}
-                  onChange={(e) => handleUpdateField("summary", e.target.value)}
-                  className="behavioral-textarea-field"
-                  style={{ height: "6rem" }}
-                />
+                <span className="resume-field-lbl resume-section-label"><FileText className="h-3.5 w-3.5 no-print" /> Professional Summary</span>
+                <textarea value={resumeData.summary} onChange={(event) => updateField("summary", event.target.value)} className="behavioral-textarea-field resume-summary-textarea" />
               </div>
 
-              
               <div className="sysdesign-reqs-section">
-                <span className="resume-field-lbl" style={{ display: "flex", alignItems: "center", gap: "0.375rem", color: "var(--amber-accent)" }}>
-                  <Wrench className="h-3.5 w-3.5 no-print" /> Technical Skills
-                </span>
+                <span className="resume-field-lbl resume-section-label"><Wrench className="h-3.5 w-3.5 no-print" /> Technical Skills</span>
                 <div className="resume-sheet-grid-2">
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                    <span className="resume-field-lbl" style={{ fontSize: "9px" }}>Languages</span>
-                    <input
-                      type="text"
-                      value={resumeData.skills.languages}
-                      onChange={(e) => handleUpdateSkill("languages", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "12px", padding: "0.375rem" }}
-                    />
-                  </div>
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                    <span className="resume-field-lbl" style={{ fontSize: "9px" }}>Frameworks & Libraries</span>
-                    <input
-                      type="text"
-                      value={resumeData.skills.frameworks}
-                      onChange={(e) => handleUpdateSkill("frameworks", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "12px", padding: "0.375rem" }}
-                    />
-                  </div>
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                    <span className="resume-field-lbl" style={{ fontSize: "9px" }}>Cloud & DevOps</span>
-                    <input
-                      type="text"
-                      value={resumeData.skills.cloud}
-                      onChange={(e) => handleUpdateSkill("cloud", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "12px", padding: "0.375rem" }}
-                    />
-                  </div>
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
-                    <span className="resume-field-lbl" style={{ fontSize: "9px" }}>Databases & Architecture</span>
-                    <input
-                      type="text"
-                      value={resumeData.skills.databases}
-                      onChange={(e) => handleUpdateSkill("databases", e.target.value)}
-                      className="resume-input-text"
-                      style={{ fontSize: "12px", padding: "0.375rem" }}
-                    />
-                  </div>
+                  {SKILL_FIELDS.map((field) => (
+                    <div key={field.key} className="practice-streak-card resume-skill-card">
+                      <span className="resume-field-lbl resume-field-lbl-sm">{field.label}</span>
+                      <input type="text" value={resumeData.skills[field.key]} onChange={(event) => updateSkill(field.key, event.target.value)} className="resume-input-text resume-input-skill" />
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              
               <div className="sysdesign-reqs-section">
-                <span className="resume-field-lbl" style={{ display: "flex", alignItems: "center", gap: "0.375rem", color: "var(--amber-accent)" }}>
-                  <Briefcase className="h-3.5 w-3.5 no-print" /> Work Experience & High-Impact Bullets
-                </span>
-
-                {resumeData.experience.map((exp) => (
-                  <div key={exp.id} className="resume-experience-item">
+                <span className="resume-field-lbl resume-section-label"><Briefcase className="h-3.5 w-3.5 no-print" /> Work Experience & High-Impact Bullets</span>
+                {resumeData.experience.map((experience) => (
+                  <div key={experience.id} className="resume-experience-item">
                     <div className="resume-exp-header">
-                      <div className="resume-exp-meta-fields" style={{ display: "flex", gap: "0.5rem", flex: 1 }}>
+                      <div className="resume-exp-meta-fields">
                         <input
                           type="text"
-                          value={exp.role}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setResumeData((prev) => ({
-                              ...prev,
-                              experience: prev.experience.map((item) => (item.id === exp.id ? { ...item, role: val } : item))
-                            }));
-                          }}
-                          className="resume-input-text"
-                          style={{ fontSize: "13px", fontWeight: "bold", width: "12rem", padding: "0.25rem" }}
+                          value={experience.role}
+                          onChange={(event) => updateExperienceField(experience.id, "role", event.target.value)}
+                          className="resume-input-text resume-input-exp-role"
                         />
                         <span className="ide-example-label">at</span>
                         <input
                           type="text"
-                          value={exp.company}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setResumeData((prev) => ({
-                              ...prev,
-                              experience: prev.experience.map((item) => (item.id === exp.id ? { ...item, company: val } : item))
-                            }));
-                          }}
-                          className="resume-input-text"
-                          style={{ fontSize: "12px", fontWeight: "600", color: "var(--amber-accent)", width: "8rem", padding: "0.25rem" }}
+                          value={experience.company}
+                          onChange={(event) => updateExperienceField(experience.id, "company", event.target.value)}
+                          className="resume-input-text resume-input-exp-company"
                         />
                       </div>
                       <input
                         type="text"
-                        value={exp.period}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setResumeData((prev) => ({
-                            ...prev,
-                            experience: prev.experience.map((item) => (item.id === exp.id ? { ...item, period: val } : item))
-                          }));
-                        }}
-                        className="resume-input-text"
-                        style={{ fontSize: "11px", fontFamily: "var(--font-mono)", width: "8rem", textAlign: "right", padding: "0.25rem" }}
+                        value={experience.period}
+                        onChange={(event) => updateExperienceField(experience.id, "period", event.target.value)}
+                        className="resume-input-text resume-input-exp-period"
                       />
                     </div>
-
-                    
                     <div className="resume-exp-bullets-list">
-                      {exp.bullets.map((b, bIdx) => (
-                        <div key={bIdx} className="resume-exp-bullet-item">
-                          <span className="resume-field-lbl" style={{ color: "var(--amber-accent)", marginTop: "0.5rem" }}>•</span>
+                      {experience.bullets.map((bullet, bulletIndex) => (
+                        <div key={bulletIndex} className="resume-exp-bullet-item">
+                          <span className="resume-field-lbl resume-bullet-dot">•</span>
                           <textarea
-                            value={b}
-                            onChange={(e) => handleUpdateBullet(exp.id, bIdx, e.target.value)}
-                            className="behavioral-textarea-field"
-                            style={{ height: "3.5rem", flex: 1, padding: "0.5rem" }}
+                            value={bullet}
+                            onChange={(event) => updateBullet(experience.id, bulletIndex, event.target.value)}
+                            className="behavioral-textarea-field resume-bullet-textarea"
                           />
-                          <button
-                            onClick={() => handleDeleteBullet(exp.id, bIdx)}
-                            className="resume-bullet-btn no-print"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <button onClick={() => removeBullet(experience.id, bulletIndex)} className="resume-bullet-btn no-print"><Trash2 className="h-3.5 w-3.5" /></button>
                         </div>
                       ))}
-
-                      <button
-                        onClick={() => handleAddBullet(exp.id)}
-                        className="ide-reset-btn no-print"
-                        style={{ color: "var(--indigo-accent)", width: "fit-content", display: "inline-flex", gap: "0.25rem", border: "none", background: "none" }}
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Add bullet point
-                      </button>
+                      <button onClick={() => addBullet(experience.id)} className="ide-reset-btn resume-add-bullet-btn no-print"><Plus className="h-3.5 w-3.5" /> Add bullet point</button>
                     </div>
                   </div>
                 ))}
@@ -565,101 +346,73 @@ export default function ResumeGraderView({ onBackToDashboard }) {
         )}
 
         {activeTab === "grader" && (
-          <div className="resume-sheet" style={{ border: "none", boxShadow: "none", padding: 0, backgroundColor: "transparent" }}>
-            <div className="sysdesign-nodes-grid" style={{ gridTemplateColumns: "1fr" }}>
+          <div className="resume-sheet resume-sheet-plain">
+            <div className="sysdesign-nodes-grid resume-grader-form-grid">
               <div className="sysdesign-reqs-section">
                 <label className="resume-field-lbl">Target Role Title</label>
-                <select
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value)}
-                  className="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500 cursor-pointer"
-                >
-                  <option value="Full Stack Engineer">Full Stack Engineer</option>
-                  <option value="Backend Software Engineer">Backend Software Engineer</option>
-                  <option value="Frontend Lead Engineer">Frontend Lead Engineer</option>
-                  <option value="System Architect">System Architect</option>
+                <select value={targetRole} onChange={(event) => setTargetRole(event.target.value)} className={SELECT_CLASS}>
+                  {GRADER_ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
                 </select>
               </div>
-
               <div className="sysdesign-reqs-section">
                 <label className="resume-field-lbl">Resume Content / Work Experience Bullet Points</label>
                 <textarea
                   value={resumeText}
-                  onChange={(e) => setResumeText(e.target.value)}
+                  onChange={(event) => setResumeText(event.target.value)}
                   placeholder="Paste your resume content or click 'Grade Resume' from the Template Builder..."
-                  className="behavioral-textarea-field"
-                  style={{ height: "9rem" }}
+                  className="behavioral-textarea-field resume-grader-textarea"
                 />
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "1rem" }}>
-              <button
-                onClick={() => handleScanResume()}
-                disabled={isScanning || resumeText.trim().length < 20}
-                className="sysdesign-audit-btn"
-                style={{ backgroundColor: "var(--amber-accent)", borderColor: "var(--amber-border)", color: "var(--bg-color)" }}
-              >
-                <Sparkles className="h-4 w-4" />
-                Scan Resume with ATS Engine
+            <div className="resume-grader-actions">
+              <button onClick={() => handleScanResume()} disabled={isScanning || resumeText.trim().length < 20} className="sysdesign-audit-btn resume-amber-btn">
+                <Sparkles className="h-4 w-4" /> Scan Resume with ATS Engine
               </button>
             </div>
 
-            
-            {isScanning ? (
-              <div className="popover-body" style={{ color: "var(--amber-accent)" }}>
-                <Loader2 className="search-loader" style={{ position: "static", margin: "1rem", color: "var(--amber-accent)" }} />
+            {isScanning && (
+              <div className="popover-body resume-scanning-state">
+                <Loader2 className="search-loader resume-scanning-loader" />
                 Parsing keywords, quantifying action verbs, and evaluating ATS match score...
               </div>
-            ) : scanResult ? (
+            )}
+
+            {!isScanning && scanResult && (
               <div className="resume-grader-scorecard">
                 <div className="resume-grader-scorecard-header">
                   <div>
-                    <span className="popover-header-badge" style={{ color: "var(--amber-accent)", backgroundColor: "var(--amber-bg)", borderColor: "var(--amber-border)", width: "fit-content" }}>Overall ATS Score</span>
-                    <h4 className="sysdesign-topic-title" style={{ marginTop: "0.25rem" }}>Strong Candidate Profile</h4>
+                    <span className="popover-header-badge resume-score-badge">Overall ATS Score</span>
+                    <h4 className="sysdesign-topic-title resume-score-subtitle">Strong Candidate Profile</h4>
                   </div>
-                  <div style={{ textAlign: "right" }}>
+                  <div className="resume-grader-score-box">
                     <span className="resume-grader-score-large">{scanResult.overallScore}</span>
                     <span className="ide-example-label"> / 100</span>
                   </div>
                 </div>
-
-                <div className="sysdesign-nodes-grid" style={{ gap: "1rem" }}>
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                    <span style={{ fontSize: "12px", fontWeight: "bold", color: "var(--emerald-accent)" }}>Matched Key Skills ({scanResult.matchedKeywords.length})</span>
-                    <div className="q-companies-row">
-                      {scanResult.matchedKeywords.map((kw) => (
-                        <span key={kw} className="q-api-badge" style={{ backgroundColor: "var(--emerald-bg)", color: "var(--emerald-accent)", borderColor: "var(--emerald-border)" }}>
-                          {kw}
-                        </span>
-                      ))}
+                <div className="sysdesign-nodes-grid">
+                  {keywordSections.map((section) => (
+                    <div key={section.title} className="practice-streak-card resume-kw-card">
+                      <span className={`resume-kw-title tone-text-${section.tone}`}>{section.title} ({section.keywords.length})</span>
+                      <div className="q-companies-row">
+                        {section.keywords.map((keyword) => (
+                          <span key={keyword} className={`q-api-badge tone-${section.tone}`}>{section.prefix}{keyword}</span>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="practice-streak-card" style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                    <span style={{ fontSize: "12px", fontWeight: "bold", color: "var(--rose-accent)" }}>Missing Keywords ({scanResult.missingKeywords.length})</span>
-                    <div className="q-companies-row">
-                      {scanResult.missingKeywords.map((kw) => (
-                        <span key={kw} className="q-api-badge" style={{ backgroundColor: "var(--rose-bg)", color: "var(--rose-accent)", borderColor: "var(--rose-border)" }}>
-                          + {kw}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                  ))}
                 </div>
-
-                
                 <div className="sysdesign-reqs-section">
-                  <h4 style={{ fontSize: "11px", fontWeight: "bold", color: "#fff", textTransform: "uppercase" }}>AI Bullet Point Impact Optimizer</h4>
-                  {scanResult.actionVerbSuggestions.map((item, i) => (
-                    <div key={i} className="behavioral-rewrite-panel">
-                      <div className="ide-example-label" style={{ textDecoration: "line-through" }}>Before: "{item.original}"</div>
-                      <div style={{ color: "var(--amber-accent)", fontWeight: "500", marginTop: "0.25rem" }}>After: "{item.suggestion}"</div>
+                  <h4 className="resume-optimizer-heading">AI Bullet Point Impact Optimizer</h4>
+                  {scanResult.actionVerbSuggestions.map((item, index) => (
+                    <div key={index} className="behavioral-rewrite-panel">
+                      <div className="ide-example-label resume-rewrite-before">Before: "{item.original}"</div>
+                      <div className="resume-rewrite-after">After: "{item.suggestion}"</div>
                     </div>
                   ))}
                 </div>
               </div>
-            ) : null}
+            )}
           </div>
         )}
       </main>

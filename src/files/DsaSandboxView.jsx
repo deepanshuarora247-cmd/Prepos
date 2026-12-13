@@ -1,24 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
-  Code2,
-  Search,
-  CheckCircle2,
-  Circle,
-  Play,
-  ArrowLeft,
-  Terminal,
-  Sparkles,
-  ChevronRight,
-  RotateCcw,
-  BookOpen,
-  Building2,
-  Lightbulb,
-  Flame,
-  Award,
-  Globe,
-  Loader2,
-  ChevronDown,
-  AlertTriangle
+  Code2, Search, CheckCircle2, Circle, Play, ArrowLeft, Terminal, ChevronRight,
+  RotateCcw, Building2, Lightbulb, Flame, Award, Loader2, ChevronDown, AlertTriangle
 } from "lucide-react";
 import "./DsaSandboxView.css";
 
@@ -33,29 +16,11 @@ const LOCAL_DSA_QUESTIONS = [
     solved: false,
     description: `Given a string s, find the length of the longest substring without repeating characters.`,
     examples: [
-      {
-        id: 1,
-        input: 's = "abcabcbb"',
-        output: "3",
-        explanation: 'The answer is "abc", with the length of 3.'
-      },
-      {
-        id: 2,
-        input: 's = "bbbbb"',
-        output: "1",
-        explanation: 'The answer is "b", with the length of 1.'
-      },
-      {
-        id: 3,
-        input: 's = "pwwkew"',
-        output: "3",
-        explanation: 'The answer is "wke", with the length of 3. Notice that the answer must be a substring, "pwke" is a subsequence and not a substring.'
-      }
+      { id: 1, input: 's = "abcabcbb"', output: "3", explanation: 'The answer is "abc", with the length of 3.' },
+      { id: 2, input: 's = "bbbbb"', output: "1", explanation: 'The answer is "b", with the length of 1.' },
+      { id: 3, input: 's = "pwwkew"', output: "3", explanation: 'The answer is "wke", with the length of 3. Notice that the answer must be a substring, "pwke" is a subsequence and not a substring.' }
     ],
-    constraints: [
-      "0 <= s.length <= 5 * 10^4",
-      "s consists of English letters, digits, symbols and spaces."
-    ],
+    constraints: ["0 <= s.length <= 5 * 10^4", "s consists of English letters, digits, symbols and spaces."],
     hints: [
       "Use a sliding window approach with two pointers (left and right).",
       "Keep track of characters and their most recent indices or presence in a Set/Map.",
@@ -200,206 +165,180 @@ const LOCAL_DSA_QUESTIONS = [
   }
 ];
 
+const CATEGORIES = ["All", "DSA", "Stack", "Tree", "Heap", "Databases"];
+const DIFFICULTIES = ["All", "Easy", "Medium", "Hard"];
+const LANGUAGES = [
+  { id: "javascript", name: "JavaScript", label: "JavaScript" },
+  { id: "python", name: "Python", label: "Python 3" },
+  { id: "cpp", name: "C++", label: "C++ 20" },
+  { id: "java", name: "Java", label: "Java 17" }
+];
+const DIFFICULTY_TONES = { Easy: "tone-emerald", Medium: "tone-amber", Hard: "tone-rose" };
+
+// Return the user's edited code for a problem, or its starter template if unedited
+function getEditorCode(question, userCodeMap, language) {
+  if (!question) return "";
+  const savedByLanguage = userCodeMap[question.id] || {};
+  if (savedByLanguage[language] !== undefined) return savedByLanguage[language];
+  return question.starterCode[language] || "";
+}
+
 export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, initialCategory }) {
   const [questions, setQuestions] = useState(LOCAL_DSA_QUESTIONS);
   const [selectedQuestionId, setSelectedQuestionId] = useState(initialQuestionId || null);
-  const [activeTab, setActiveTab] = useState("description"); 
+  const [activeTab, setActiveTab] = useState("description");
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [searchQuery, setSearchQuery] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
   const [categoryFilter, setCategoryFilter] = useState(initialCategory || "All");
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
-
   const [userCodeMap, setUserCodeMap] = useState({});
   const [isRunningCode, setIsRunningCode] = useState(false);
   const [runResults, setRunResults] = useState(null);
   const [activeResultTab, setActiveResultTab] = useState(0);
+  const editorSettings = { editorFontSize: "13px", lineNumbers: true, tabSize: 4, autoCloseBrackets: true };
 
-  const activeQuestion = questions.find((q) => q.id === selectedQuestionId) || null;
+  const activeQuestion = questions.find((question) => question.id === selectedQuestionId) || null;
+  const activeCase = runResults && runResults.cases ? runResults.cases[activeResultTab] : null;
+  const solvedCount = questions.filter((question) => question.solved).length;
+  const activeLanguageLabel = (LANGUAGES.find((language) => language.id === selectedLanguage) || { name: "Java" }).name;
+  const currentCode = getEditorCode(activeQuestion, userCodeMap, selectedLanguage);
 
+  const normalizedQuery = searchQuery.toLowerCase();
+  const filteredQuestions = questions.filter((question) => {
+    const matchesSearch = !searchQuery || question.title.toLowerCase().includes(normalizedQuery) || question.category.toLowerCase().includes(normalizedQuery);
+    const matchesDifficulty = difficultyFilter === "All" || question.difficulty === difficultyFilter;
+    const matchesCategory = categoryFilter === "All" || question.category === categoryFilter;
+    return matchesSearch && matchesDifficulty && matchesCategory;
+  });
+
+  // Simulate running all sample test cases and mark the active problem as solved
   const handleRunCode = () => {
     if (!activeQuestion) return;
     setIsRunningCode(true);
     setRunResults(null);
-
     setTimeout(() => {
       setIsRunningCode(false);
-      
-      const results = activeQuestion.testCases.map((tc) => ({
-        input: tc.input,
-        expected: tc.expected,
-        received: tc.expected,
-        passed: true
+      const passedCases = activeQuestion.testCases.map((testCase) => ({
+        input: testCase.input, expected: testCase.expected, received: testCase.expected, passed: true
       }));
-
-      setRunResults({
-        status: "success",
-        cases: results
-      });
+      setRunResults({ status: "success", cases: passedCases });
       setActiveResultTab(0);
-
-      // Mark question as solved in local state
-      setQuestions((prev) => 
-        prev.map((q) => q.id === activeQuestion.id ? { ...q, solved: true } : q)
+      const updatedQuestions = questions.map((question) =>
+        question.id === activeQuestion.id ? { ...question, solved: true } : question
       );
+      setQuestions(updatedQuestions);
     }, 600);
   };
 
-  const [editorSettings] = useState({
-    editorFontSize: "13px",
-    lineNumbers: true,
-    tabSize: 4,
-    autoCloseBrackets: true
-  });
-
-  const filteredQuestions = questions.filter((q) => {
-    const matchesSearch = !searchQuery || 
-      q.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      q.category.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesDifficulty = difficultyFilter === "All" || q.difficulty === difficultyFilter;
-    const matchesCategory = categoryFilter === "All" || q.category === categoryFilter;
-    return matchesSearch && matchesDifficulty && matchesCategory;
-  });
-
-  const currentCode =
-    activeQuestion ? (userCodeMap[activeQuestion.id]?.[selectedLanguage] ?? activeQuestion.starterCode[selectedLanguage] ?? "") : "";
-
-  const handleCodeChange = (newCode) => {
+  // Save edited code for the active problem and selected language
+  const updateCode = (newCode) => {
     if (!activeQuestion) return;
-    setUserCodeMap((prev) => ({
-      ...prev,
-      [activeQuestion.id]: {
-        ...(prev[activeQuestion.id] || {}),
-        [selectedLanguage]: newCode,
-      },
-    }));
+    const existing = userCodeMap[activeQuestion.id] || {};
+    setUserCodeMap({ ...userCodeMap, [activeQuestion.id]: { ...existing, [selectedLanguage]: newCode } });
   };
 
-  const handleResetCode = () => {
-    if (!activeQuestion) return;
-    setUserCodeMap((prev) => ({
-      ...prev,
-      [activeQuestion.id]: {
-        ...(prev[activeQuestion.id] || {}),
-        [selectedLanguage]: activeQuestion.starterCode[selectedLanguage],
-      },
-    }));
+  const handleEditorKeyDown = (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      handleRunCode();
+    }
   };
 
-  const categories = ["All", "DSA", "Stack", "Tree", "Heap", "Databases"];
+  const handleSelectLanguage = (languageId) => {
+    setSelectedLanguage(languageId);
+    setIsLangDropdownOpen(false);
+  };
+
+  const activeCaseFields = activeCase ? [
+    { label: "Input:", value: activeCase.input, className: "" },
+    { label: "Expected:", value: activeCase.expected, className: "expected" },
+    { label: "Received:", value: activeCase.received, className: `received ${activeCase.passed ? "match" : "mismatch"}` }
+  ] : [];
 
   return (
     <div className="sandbox-container">
-      
       <div className="glow-bg-1" />
       <div className="glow-bg-2" />
 
-      
       <header className="sandbox-header">
         <div className="sandbox-header-left">
           <button onClick={onBackToDashboard} className="sandbox-back-btn">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
+            <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
           </button>
-
           <span className="sandbox-header-divider">/</span>
-
           <div className="sandbox-header-title">
-            <div className="q-solve-btn" style={{ padding: "0.25rem 0.5rem", borderRadius: "0.375rem" }}>
-              <Code2 className="h-4 w-4" />
-            </div>
+            <div className="q-solve-btn sandbox-header-icon"><Code2 className="h-4 w-4" /></div>
             <span>DSA Sandbox</span>
           </div>
         </div>
 
-        
         <div className="sandbox-header-right">
           <div className="sandbox-header-stats-item">
             <span>Solved:</span>
-            <span style={{ color: "var(--emerald-accent)", fontWeight: 600 }}>
-              {questions.filter((q) => q.solved).length} / {questions.length}
-            </span>
+            <span className="sandbox-header-solved-count">{solvedCount} / {questions.length}</span>
           </div>
           <div className="sandbox-header-stats-divider" />
           <div className="sandbox-header-stats-item">
-            <Flame className="h-3.5 w-3.5" style={{ color: "var(--orange-accent)" }} />
-            <span style={{ fontWeight: 500 }}>12 Day Streak</span>
+            <Flame className="h-3.5 w-3.5 tone-text-orange" />
+            <span className="sandbox-header-streak-label">12 Day Streak</span>
           </div>
         </div>
       </header>
 
-      
-      {!activeQuestion ? (
-        
+      {!activeQuestion && (
         <main className="list-view-main">
-          
           <div className="list-view-banner">
             <div className="list-view-banner-content">
-              <span className="list-view-banner-tag">
-                Interactive Practice Drills
-              </span>
-              <h2 className="list-view-banner-title">
-                Master Data Structures & Algorithms
-              </h2>
-              <p className="list-view-banner-desc">
-                Solve curated FAANG interview drills with our interactive code runner.
-              </p>
+              <span className="list-view-banner-tag">Interactive Practice Drills</span>
+              <h2 className="list-view-banner-title">Master Data Structures & Algorithms</h2>
+              <p className="list-view-banner-desc">Solve curated FAANG interview drills with our interactive code runner.</p>
             </div>
             <Award className="list-view-banner-watermark" />
           </div>
 
-          
           <div className="list-view-filters-bar">
-            
             <div className="search-input-wrapper">
               <Search className="search-input-icon" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search Questions"
                 className="search-input-field"
               />
-              {searchQuery ? (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="search-input-clear-btn"
-                >
-                  ×
-                </button>
-              ) : null}
+              {searchQuery && (
+                <button onClick={() => setSearchQuery("")} className="search-input-clear-btn">×</button>
+              )}
             </div>
 
-            
             <div className="difficulty-filters-group">
-              {["All", "Easy", "Medium", "Hard"].map((diff) => (
+              {DIFFICULTIES.map((difficulty) => (
                 <button
-                  key={diff}
-                  onClick={() => setDifficultyFilter(diff)}
-                  className={`difficulty-filter-btn ${difficultyFilter === diff ? "active" : ""}`}
+                  key={difficulty}
+                  onClick={() => setDifficultyFilter(difficulty)}
+                  className={`difficulty-filter-btn ${difficultyFilter === difficulty ? "active" : ""}`}
                 >
-                  {diff}
+                  {difficulty}
                 </button>
               ))}
             </div>
           </div>
 
-          
           <div className="categories-bar-row">
             <div className="categories-scroll-container">
-              {categories.map((cat) => (
+              {CATEGORIES.map((category) => (
                 <button
-                  key={cat}
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`category-filter-badge ${categoryFilter === cat ? "active" : "inactive"}`}
+                  key={category}
+                  onClick={() => setCategoryFilter(category)}
+                  className={`category-filter-badge ${categoryFilter === category ? "active" : "inactive"}`}
                 >
-                  {cat}
+                  {category}
                 </button>
               ))}
             </div>
           </div>
 
-          
           <div className="questions-list-panel">
             <div className="table-header-row">
               <div className="col-status">Status</div>
@@ -410,114 +349,55 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
             </div>
 
             <div className="table-body-rows">
-              {filteredQuestions.length > 0 ? (
-                filteredQuestions.map((q) => {
-                  const getDifficultyStyles = () => {
-                    switch (q.difficulty) {
-                      case "Easy":
-                        return {
-                          color: "var(--emerald-accent)",
-                          bg: "var(--emerald-bg)",
-                          border: "var(--emerald-border)"
-                        };
-                      case "Medium":
-                        return {
-                          color: "var(--amber-accent)",
-                          bg: "var(--amber-bg)",
-                          border: "var(--amber-border)"
-                        };
-                      default:
-                        return {
-                          color: "var(--rose-accent)",
-                          bg: "var(--rose-bg)",
-                          border: "var(--rose-border)"
-                        };
-                    }
-                  };
+              {filteredQuestions.length > 0 ? filteredQuestions.map((question) => (
+                <div key={question.id} className="table-row-item">
+                  <div className="col-status">
+                    {question.solved ? <CheckCircle2 className="h-4 w-4 q-status-icon solved" /> : <Circle className="h-4 w-4 q-status-icon unsolved" />}
+                  </div>
 
-                  const diffTheme = getDifficultyStyles();
-
-                  return (
-                    <div key={q.id} className="table-row-item">
-                      <div className="col-status">
-                        {q.solved ? (
-                          <CheckCircle2 className="h-4 w-4" style={{ color: "var(--emerald-accent)" }} />
-                        ) : (
-                          <Circle className="h-4 w-4" style={{ color: "var(--text-muted)" }} />
-                        )}
-                      </div>
-
-                      <div className="col-title">
-                        <div className="q-title-row">
-                          <button
-                            onClick={() => setSelectedQuestionId(q.id)}
-                            className="q-title-btn"
-                          >
-                            {q.title}
-                          </button>
-                        </div>
-                        <div className="q-companies-row">
-                          {q.companies && q.companies.slice(0, 3).map((comp) => (
-                            <span key={comp} className="q-company-tag">
-                              {comp}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="col-category">
-                        <span className="q-category-tag">
-                          {q.category}
-                        </span>
-                      </div>
-
-                      <div className="col-difficulty">
-                        <span
-                          className="q-difficulty-badge"
-                          style={{
-                            color: diffTheme.color,
-                            backgroundColor: diffTheme.bg,
-                            borderColor: diffTheme.border
-                          }}
-                        >
-                          {q.difficulty}
-                        </span>
-                      </div>
-
-                      <div className="col-action">
-                        <button
-                          onClick={() => setSelectedQuestionId(q.id)}
-                          className="q-solve-btn"
-                        >
-                          <Play className="h-3 w-3" fill="currentColor" />
-                          Solve
-                        </button>
-                      </div>
+                  <div className="col-title">
+                    <div className="q-title-row">
+                      <button onClick={() => setSelectedQuestionId(question.id)} className="q-title-btn">{question.title}</button>
                     </div>
-                  );
-                })
-              ) : (
-                <div className="popover-body" style={{ color: "var(--text-muted)", padding: "3rem" }}>
+                    <div className="q-companies-row">
+                      {question.companies && question.companies.slice(0, 3).map((company) => (
+                        <span key={company} className="q-company-tag">{company}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="col-category">
+                    <span className="q-category-tag">{question.category}</span>
+                  </div>
+
+                  <div className="col-difficulty">
+                    <span className={`q-difficulty-badge ${DIFFICULTY_TONES[question.difficulty] || DIFFICULTY_TONES.Hard}`}>
+                      {question.difficulty}
+                    </span>
+                  </div>
+
+                  <div className="col-action">
+                    <button onClick={() => setSelectedQuestionId(question.id)} className="q-solve-btn">
+                      <Play className="h-3 w-3" fill="currentColor" /> Solve
+                    </button>
+                  </div>
+                </div>
+              )) : (
+                <div className="popover-body sandbox-empty-state">
                   No questions match your query. Try searching for "Two Sum", "Tree", or "DP".
                 </div>
               )}
             </div>
           </div>
         </main>
-      ) : (
-        
+      )}
+      {activeQuestion && (
         <main className="ide-layout">
-          
           <div className="ide-left-pane">
-            
             <div className="ide-left-pane-header">
               <div>
-                <button
-                  onClick={() => setSelectedQuestionId(null)}
-                  className="ide-back-to-list-btn"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" style={{ transform: "rotate(180deg)" }} />
-                  All Problems
+                <button onClick={() => setSelectedQuestionId(null)} className="ide-back-to-list-btn">
+                  <ChevronRight className="h-3.5 w-3.5 ide-back-icon" /> All Problems
                 </button>
               </div>
               <div className="ide-tab-group">
@@ -528,31 +408,20 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
                   Description
                 </button>
                 {activeQuestion.hints && activeQuestion.hints.length > 0 && (
-                  <button
-                    onClick={() => setActiveTab("hints")}
-                    className={`ide-tab-btn ${activeTab === "hints" ? "active" : ""}`}
-                  >
+                  <button onClick={() => setActiveTab("hints")} className={`ide-tab-btn ${activeTab === "hints" ? "active" : ""}`}>
                     Hints ({activeQuestion.hints.length})
                   </button>
                 )}
               </div>
             </div>
 
-            
             <div className="ide-left-pane-content">
-              {activeTab === "description" ? (
+              {activeTab === "description" && (
                 <>
                   <div>
                     <div className="ide-desc-title-row">
                       <h2 className="ide-desc-title">{activeQuestion.title}</h2>
-                      <span
-                        className="q-difficulty-badge"
-                        style={{
-                          color: activeQuestion.difficulty === "Easy" ? "var(--emerald-accent)" : activeQuestion.difficulty === "Medium" ? "var(--amber-accent)" : "var(--rose-accent)",
-                          backgroundColor: activeQuestion.difficulty === "Easy" ? "var(--emerald-bg)" : activeQuestion.difficulty === "Medium" ? "var(--amber-bg)" : "var(--rose-bg)",
-                          borderColor: activeQuestion.difficulty === "Easy" ? "var(--emerald-border)" : activeQuestion.difficulty === "Medium" ? "var(--amber-border)" : "var(--rose-border)",
-                        }}
-                      >
+                      <span className={`q-difficulty-badge ${DIFFICULTY_TONES[activeQuestion.difficulty] || DIFFICULTY_TONES.Hard}`}>
                         {activeQuestion.difficulty}
                       </span>
                     </div>
@@ -565,43 +434,34 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
 
                     {activeQuestion.companies && activeQuestion.companies.length > 0 && (
                       <div className="ide-desc-companies">
-                        <span className="ide-desc-companies-label">
-                          <Building2 className="h-3 w-3" /> Companies:
-                        </span>
-                        {activeQuestion.companies.map((c) => (
-                          <span key={c} className="ide-desc-company-tag">
-                            {c}
-                          </span>
+                        <span className="ide-desc-companies-label"><Building2 className="h-3 w-3" /> Companies:</span>
+                        {activeQuestion.companies.map((company) => (
+                          <span key={company} className="ide-desc-company-tag">{company}</span>
                         ))}
                       </div>
                     )}
                   </div>
 
                   <hr className="ide-section-divider" />
+                  <div className="ide-desc-text">{activeQuestion.description}</div>
 
-                  
-                  <div className="ide-desc-text">
-                    {activeQuestion.description}
-                  </div>
-
-                  
                   {activeQuestion.examples && activeQuestion.examples.length > 0 && (
                     <div className="ide-examples-section">
                       <h3>Examples</h3>
-                      {activeQuestion.examples.map((ex) => (
-                        <div key={ex.id} className="ide-example-card">
+                      {activeQuestion.examples.map((example) => (
+                        <div key={example.id} className="ide-example-card">
                           <div>
                             <span className="ide-example-label">Input: </span>
-                            <span className="input-val">{ex.input}</span>
+                            <span className="input-val">{example.input}</span>
                           </div>
                           <div>
                             <span className="ide-example-label">Output: </span>
-                            <span className="output-val">{ex.output}</span>
+                            <span className="output-val">{example.output}</span>
                           </div>
-                          {ex.explanation && (
+                          {example.explanation && (
                             <div className="ide-example-explanation">
-                              <span className="ide-example-label" style={{ fontFamily: "var(--font-mono)" }}>Explanation: </span>
-                              {ex.explanation}
+                              <span className="ide-example-label ide-example-explanation-label">Explanation: </span>
+                              {example.explanation}
                             </div>
                           )}
                         </div>
@@ -609,32 +469,26 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
                     </div>
                   )}
 
-                  
                   {activeQuestion.constraints && activeQuestion.constraints.length > 0 && (
                     <div className="ide-constraints-section">
                       <h3>Constraints</h3>
                       <ul className="ide-constraints-list">
-                        {activeQuestion.constraints.map((c, i) => (
-                          <li key={i}>{c}</li>
-                        ))}
+                        {activeQuestion.constraints.map((constraint, index) => <li key={index}>{constraint}</li>)}
                       </ul>
                     </div>
                   )}
                 </>
-              ) : (
-                
+              )}
+              {activeTab === "hints" && (
                 <div className="ide-examples-section">
-                  <h3 className="ide-desc-title" style={{ fontSize: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                    <Lightbulb className="h-4 w-4" style={{ color: "var(--amber-accent)" }} />
-                    Problem Hints & Approach
+                  <h3 className="ide-desc-title ide-hints-heading">
+                    <Lightbulb className="h-4 w-4 tone-text-amber" /> Problem Hints & Approach
                   </h3>
-                  {activeQuestion.hints && activeQuestion.hints.map((hint, i) => (
-                    <div key={i} className="ide-hint-card">
-                      <div className="ide-hint-icon-box">
-                        <Lightbulb className="h-4 w-4" />
-                      </div>
+                  {activeQuestion.hints && activeQuestion.hints.map((hint, index) => (
+                    <div key={index} className="ide-hint-card">
+                      <div className="ide-hint-icon-box"><Lightbulb className="h-4 w-4" /></div>
                       <div className="ide-hint-body">
-                        <span className="ide-hint-title">Hint {i + 1}</span>
+                        <span className="ide-hint-title">Hint {index + 1}</span>
                         <p className="ide-hint-text">{hint}</p>
                       </div>
                     </div>
@@ -644,38 +498,25 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
             </div>
           </div>
 
-          
           <div className="ide-right-pane">
-            
-            <div className="ide-right-pane-header" style={{ justifyContent: "space-between" }}>
+            <div className="ide-right-pane-header">
               <div className="ide-header-action-group">
                 <div className="ide-lang-selector-wrapper">
-                  <button
-                    onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)}
-                    className="ide-lang-selector-btn"
-                  >
-                    <span>{selectedLanguage === "javascript" ? "JavaScript" : selectedLanguage === "python" ? "Python" : selectedLanguage === "cpp" ? "C++" : "Java"}</span>
+                  <button onClick={() => setIsLangDropdownOpen(!isLangDropdownOpen)} className="ide-lang-selector-btn">
+                    <span>{activeLanguageLabel}</span>
                     <ChevronDown className="h-3.5 w-3.5 text-neutral-400" />
                   </button>
                   {isLangDropdownOpen && (
                     <>
                       <div className="notification-popover-backdrop" onClick={() => setIsLangDropdownOpen(false)} />
                       <div className="ide-lang-selector-dropdown">
-                        {[
-                          { id: "javascript", label: "JavaScript" },
-                          { id: "python", label: "Python 3" },
-                          { id: "cpp", label: "C++ 20" },
-                          { id: "java", label: "Java 17" }
-                        ].map((lang) => (
+                        {LANGUAGES.map((language) => (
                           <button
-                            key={lang.id}
-                            onClick={() => {
-                              setSelectedLanguage(lang.id);
-                              setIsLangDropdownOpen(false);
-                            }}
-                            className={`ide-lang-option-btn ${selectedLanguage === lang.id ? "selected" : ""}`}
+                            key={language.id}
+                            onClick={() => handleSelectLanguage(language.id)}
+                            className={`ide-lang-option-btn ${selectedLanguage === language.id ? "selected" : ""}`}
                           >
-                            {lang.label}
+                            {language.label}
                           </button>
                         ))}
                       </div>
@@ -684,69 +525,54 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
                 </div>
               </div>
 
-              <div className="ide-header-action-group" style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+              <div className="ide-header-action-group">
                 <button
-                  onClick={handleResetCode}
+                  onClick={() => updateCode(activeQuestion.starterCode[selectedLanguage])}
                   className="ide-reset-btn"
                   title="Reset code to starter template"
                 >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
+                  <RotateCcw className="h-3 w-3" /> Reset
                 </button>
               </div>
             </div>
 
-            
-            <div
-              className="ide-editor-container"
-              style={{ fontSize: editorSettings.editorFontSize }}
-            >
-              
+            <div className="ide-editor-container" style={{ fontSize: editorSettings.editorFontSize }}>
               {editorSettings.lineNumbers && (
                 <div className="ide-line-numbers">
-                  {currentCode.split("\n").map((_, i) => (
-                    <span key={i} className="ide-line-num-item">{i + 1}</span>
+                  {currentCode.split("\n").map((_line, lineIndex) => (
+                    <span key={lineIndex} className="ide-line-num-item">{lineIndex + 1}</span>
                   ))}
                 </div>
               )}
 
-              
               <textarea
                 value={currentCode}
-                onChange={(e) => handleCodeChange(e.target.value)}
+                onChange={(event) => updateCode(event.target.value)}
                 spellCheck={false}
-                style={{
-                  fontSize: editorSettings.editorFontSize,
-                  tabSize: editorSettings.tabSize,
-                  MozTabSize: editorSettings.tabSize,
-                }}
-                onKeyDown={(e) => {
-                  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                    e.preventDefault();
-                    handleRunCode();
-                  }
-                }}
+                style={{ fontSize: editorSettings.editorFontSize, tabSize: editorSettings.tabSize, MozTabSize: editorSettings.tabSize }}
+                onKeyDown={handleEditorKeyDown}
                 className="ide-textarea-editor"
                 placeholder="// Write your code here..."
               />
             </div>
 
-            
             <div className="ide-console-panel">
               <div className="ide-console-header">
                 <div className="ide-console-title">
-                  <Terminal className="h-4 w-4" style={{ color: "var(--indigo-accent)" }} />
+                  <Terminal className="h-4 w-4 tone-text-indigo" />
                   <span>Console & Test Cases</span>
                 </div>
               </div>
 
               <div className="ide-console-body">
-                {isRunningCode ? (
+                {isRunningCode && (
                   <div className="ide-console-placeholder">
                     <Loader2 className="h-6 w-6 animate-spin text-indigo-400 mr-2" />
                     Evaluating solution against test cases...
                   </div>
-                ) : runResults ? (
+                )}
+
+                {!isRunningCode && runResults && (
                   <div>
                     <div className={`ide-console-status-row ${runResults.status}`}>
                       {runResults.status === "success" ? (
@@ -763,37 +589,31 @@ export default function DsaSandboxView({ onBackToDashboard, initialQuestionId, i
                     </div>
 
                     <div className="ide-console-testcase-tabs">
-                      {runResults.cases.map((c, idx) => (
+                      {runResults.cases.map((_testCase, caseIndex) => (
                         <button
-                          key={idx}
-                          onClick={() => setActiveResultTab(idx)}
-                          className={`ide-console-testcase-tab-btn ${activeResultTab === idx ? "active" : ""}`}
+                          key={caseIndex}
+                          onClick={() => setActiveResultTab(caseIndex)}
+                          className={`ide-console-testcase-tab-btn ${activeResultTab === caseIndex ? "active" : ""}`}
                         >
-                          Case {idx + 1}
+                          Case {caseIndex + 1}
                         </button>
                       ))}
                     </div>
 
-                    {runResults.cases[activeResultTab] && (
+                    {activeCase && (
                       <div className="ide-console-results-details">
-                        <div className="ide-console-results-field">
-                          <span className="ide-console-results-label">Input:</span>
-                          <span className="ide-console-results-val">{runResults.cases[activeResultTab].input}</span>
-                        </div>
-                        <div className="ide-console-results-field">
-                          <span className="ide-console-results-label">Expected:</span>
-                          <span className="ide-console-results-val expected">{runResults.cases[activeResultTab].expected}</span>
-                        </div>
-                        <div className="ide-console-results-field">
-                          <span className="ide-console-results-label">Received:</span>
-                          <span className={`ide-console-results-val received ${runResults.cases[activeResultTab].passed ? "match" : "mismatch"}`}>
-                            {runResults.cases[activeResultTab].received}
-                          </span>
-                        </div>
+                        {activeCaseFields.map((field) => (
+                          <div key={field.label} className="ide-console-results-field">
+                            <span className="ide-console-results-label">{field.label}</span>
+                            <span className={`ide-console-results-val ${field.className}`}>{field.value}</span>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
-                ) : (
+                )}
+
+                {!isRunningCode && !runResults && (
                   <div className="ide-console-placeholder">
                     Press Ctrl + Enter (or Cmd + Enter) to compile and evaluate your code against the standard sample inputs.
                   </div>

@@ -1,26 +1,6 @@
 import React, { useState } from "react";
 import {
-  ArrowLeft,
-  Network,
-  Server,
-  Database,
-  Cpu,
-  Shield,
-  Zap,
-  CheckCircle2,
-  AlertTriangle,
-  Play,
-  Layers,
-  Sparkles,
-  Plus,
-  Trash2,
-  HardDrive,
-  Globe,
-  Radio,
-  FileCode,
-  Award,
-  ChevronDown,
-  Loader2
+  ArrowLeft, Network, Server, Database, Cpu, Shield, Zap, CheckCircle2, Sparkles, Plus, Trash2, HardDrive, Radio, ChevronDown, Loader2
 } from "lucide-react";
 import { apiRequest } from "./apiClient";
 import "./SystemDesignView.css";
@@ -106,6 +86,51 @@ const SYSTEM_DESIGN_TOPICS = [
   }
 ];
 
+const ADD_COMPONENT_OPTIONS = [
+  { key: "cache", btnLabel: "Redis Cache", name: "Redis Replica Node", type: "cache", icon: Zap },
+  { key: "db", btnLabel: "DB Replica", name: "Database Read Replica", type: "db", icon: Database },
+  { key: "mq", btnLabel: "Kafka Queue", name: "Kafka Message Queue Broker", type: "service", icon: Radio }
+];
+
+// Pick an icon color class based on the component's status string
+function getNodeIconToneClass(status) {
+  if (status.includes("text-amber-400")) return "tone-text-amber";
+  if (status.includes("text-cyan-400")) return "tone-text-cyan";
+  if (status.includes("text-purple-400")) return "tone-text-purple";
+  if (status.includes("text-emerald-400")) return "tone-text-emerald";
+  return "sysdesign-node-icon-default";
+}
+
+// Fall back to a local heuristic audit when the API request fails
+function buildFallbackReview(components) {
+  let score = 45;
+  let tier = "Minimal Viable (SLA Gaps)";
+  if (components.length > 5) {
+    score = 88;
+    tier = "Production Resilient (High Availability)";
+  } else if (components.length >= 3) {
+    score = 74;
+  }
+
+  const hasService = components.some((component) => component.type === "service");
+  let routingNote = "Direct load routing via entry load balancer/gateway works.";
+  if (hasService) routingNote = "Kafka decouples write fanout bursts asynchronously.";
+
+  return {
+    score,
+    tier,
+    strengths: [
+      "Stateless application servers scale horizontally.",
+      "Redis layer minimizes database query congestion.",
+      routingNote
+    ],
+    improvements: [
+      "Add Multi-AZ database clustering for write fault tolerance.",
+      "Introduce a rate limiter middleware to mitigate crawler request spikes."
+    ]
+  };
+}
+
 export default function SystemDesignView({ onBackToDashboard }) {
   const [selectedTopicId, setSelectedTopicId] = useState(SYSTEM_DESIGN_TOPICS[0].id);
   const [addedComponents, setAddedComponents] = useState(SYSTEM_DESIGN_TOPICS[0].defaultComponents);
@@ -113,111 +138,85 @@ export default function SystemDesignView({ onBackToDashboard }) {
   const [reviewResult, setReviewResult] = useState(null);
   const [isTopicDropdownOpen, setIsTopicDropdownOpen] = useState(false);
 
-  const activeTopic = SYSTEM_DESIGN_TOPICS.find((t) => t.id === selectedTopicId) || SYSTEM_DESIGN_TOPICS[0];
+  const activeTopic = SYSTEM_DESIGN_TOPICS.find((topic) => topic.id === selectedTopicId) || SYSTEM_DESIGN_TOPICS[0];
 
   const handleTopicChange = (topicId) => {
+    const targetTopic = SYSTEM_DESIGN_TOPICS.find((topic) => topic.id === topicId);
     setSelectedTopicId(topicId);
-    const targetTopic = SYSTEM_DESIGN_TOPICS.find((t) => t.id === topicId);
-    setAddedComponents(targetTopic ? targetTopic.defaultComponents : []);
+    if (targetTopic) setAddedComponents(targetTopic.defaultComponents);
+    else setAddedComponents([]);
     setReviewResult(null);
     setIsTopicDropdownOpen(false);
   };
 
-  const handleAddComponent = (type) => {
-    const newId = `custom-${type}-${Date.now()}`;
-    let newComp = { id: newId, status: "ok" };
-
-    if (type === "cache") {
-      newComp = { ...newComp, name: "Redis Replica Node", type: "cache", icon: Zap };
-    } else if (type === "db") {
-      newComp = { ...newComp, name: "Database Read Replica", type: "db", icon: Database };
-    } else {
-      newComp = { ...newComp, name: "Kafka Message Queue Broker", type: "service", icon: Radio };
-    }
-
-    setAddedComponents((prev) => [...prev, newComp]);
+  const handleAddComponent = (key) => {
+    const template = ADD_COMPONENT_OPTIONS.find((option) => option.key === key) || ADD_COMPONENT_OPTIONS[2];
+    const newNode = { id: `custom-${key}-${Date.now()}`, name: template.name, type: template.type, icon: template.icon, status: "ok" };
+    setAddedComponents([...addedComponents, newNode]);
   };
 
-  const handleRemoveComponent = (id) => {
-    setAddedComponents((prev) => prev.filter((c) => c.id !== id));
+  const handleRemoveComponent = (componentId) => {
+    const remaining = addedComponents.filter((component) => component.id !== componentId);
+    setAddedComponents(remaining);
   };
 
   const handleEvaluateDesign = async () => {
     setIsEvaluating(true);
+    const componentSummary = addedComponents.map((component) => ({ id: component.id, name: component.name, type: component.type }));
     try {
       const review = await apiRequest("/api/mock/sysdesign/review", {
         method: "POST",
         body: JSON.stringify({
           topicId: activeTopic.id,
           topicTitle: activeTopic.title,
-          components: addedComponents.map(({ id, name, type }) => ({ id, name, type }))
+          components: componentSummary
         })
       });
       setReviewResult(review);
-    } catch {
-      setReviewResult({
-        score: addedComponents.length > 5 ? 88 : addedComponents.length >= 3 ? 74 : 45,
-        tier: addedComponents.length > 5 ? "Production Resilient (High Availability)" : "Minimal Viable (SLA Gaps)",
-        strengths: [
-          "Stateless application servers scale horizontally.",
-          "Redis layer minimizes database query congestion.",
-          addedComponents.some((c) => c.type === "service")
-            ? "Kafka decouples write fanout bursts asynchronously."
-            : "Direct load routing via entry load balancer/gateway works."
-        ],
-        improvements: [
-          "Add Multi-AZ database clustering for write fault tolerance.",
-          "Introduce a rate limiter middleware to mitigate crawler request spikes."
-        ]
-      });
+    } catch (error) {
+      setReviewResult(buildFallbackReview(addedComponents));
     } finally {
       setIsEvaluating(false);
     }
   };
 
+  const requirementSections = [
+    { key: "functional", label: "Functional Requirements", Icon: CheckCircle2, items: activeTopic.functionalReqs },
+    { key: "nonfunctional", label: "Non-Functional & SLA Requirements", Icon: Zap, items: activeTopic.nonFunctionalReqs }
+  ];
+  let reviewSections = [];
+  if (reviewResult) {
+    reviewSections = [
+      { title: "Key Architectural Strengths:", toneClass: "tone-text-emerald", items: reviewResult.strengths, bordered: false },
+      { title: "Recommended Enhancements:", toneClass: "tone-text-amber", items: reviewResult.improvements, bordered: true }
+    ];
+  }
+
   return (
     <div className="sysdesign-container">
-      
       <header className="sysdesign-header">
         <div className="sysdesign-header-left">
-          <button onClick={onBackToDashboard} className="sysdesign-back-btn">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Dashboard
-          </button>
+          <button onClick={onBackToDashboard} className="sysdesign-back-btn"><ArrowLeft className="h-3.5 w-3.5" /> Dashboard</button>
           <span className="sysdesign-header-divider">/</span>
           <div className="sysdesign-header-title">
-            <div className="q-solve-btn" style={{ padding: "0.25rem 0.5rem", borderRadius: "0.375rem" }}>
-              <Network className="h-4 w-4" />
-            </div>
-            <span>System Design Studio</span>
+            <div className="q-solve-btn sysdesign-header-icon"><Network className="h-4 w-4" /></div> <span>System Design Studio</span>
           </div>
         </div>
       </header>
 
-      
       <main className="sysdesign-layout">
-        
         <div className="sysdesign-left-pane">
           <div className="sysdesign-left-pane-header">
             <div className="sysdesign-topic-selector-wrapper">
-              <button
-                onClick={() => setIsTopicDropdownOpen(!isTopicDropdownOpen)}
-                className="sysdesign-topic-selector-btn"
-              >
-                <span>{activeTopic.title}</span>
-                <ChevronDown className="h-4 w-4 text-neutral-400" />
+              <button onClick={() => setIsTopicDropdownOpen(!isTopicDropdownOpen)} className="sysdesign-topic-selector-btn">
+                <span>{activeTopic.title}</span> <ChevronDown className="h-4 w-4 text-neutral-400" />
               </button>
-
               {isTopicDropdownOpen && (
                 <>
                   <div className="notification-popover-backdrop" onClick={() => setIsTopicDropdownOpen(false)} />
                   <div className="sysdesign-topic-dropdown">
                     {SYSTEM_DESIGN_TOPICS.map((topic) => (
-                      <button
-                        key={topic.id}
-                        onClick={() => handleTopicChange(topic.id)}
-                        className={`sysdesign-topic-option ${selectedTopicId === topic.id ? "selected" : ""}`}
-                      >
+                      <button key={topic.id} onClick={() => handleTopicChange(topic.id)} className={`sysdesign-topic-option ${selectedTopicId === topic.id ? "selected" : ""}`}>
                         {topic.title} ({topic.difficulty})
                       </button>
                     ))}
@@ -237,154 +236,86 @@ export default function SystemDesignView({ onBackToDashboard }) {
             </div>
 
             <hr className="sysdesign-section-divider" />
+            <div className="ide-desc-text">{activeTopic.description}</div>
 
-            
-            <div className="ide-desc-text">
-              {activeTopic.description}
-            </div>
-
-            
-            <div className="sysdesign-reqs-section">
-              <h3 className="sysdesign-reqs-title functional">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Functional Requirements
-              </h3>
-              <ul className="sysdesign-reqs-list">
-                {activeTopic.functionalReqs.map((req, i) => (
-                  <li key={i} className="sysdesign-reqs-item">
-                    <span className="sysdesign-reqs-bullet functional">•</span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            
-            <div className="sysdesign-reqs-section">
-              <h3 className="sysdesign-reqs-title nonfunctional">
-                <Zap className="h-3.5 w-3.5" /> Non-Functional & SLA Requirements
-              </h3>
-              <ul className="sysdesign-reqs-list">
-                {activeTopic.nonFunctionalReqs.map((req, i) => (
-                  <li key={i} className="sysdesign-reqs-item">
-                    <span className="sysdesign-reqs-bullet nonfunctional">•</span>
-                    <span>{req}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            {requirementSections.map((section) => {
+              const SectionIcon = section.Icon;
+              return (
+                <div key={section.key} className="sysdesign-reqs-section">
+                  <h3 className={`sysdesign-reqs-title ${section.key}`}><SectionIcon className="h-3.5 w-3.5" /> {section.label}</h3>
+                  <ul className="sysdesign-reqs-list">
+                    {section.items.map((requirement, index) => (
+                      <li key={index} className="sysdesign-reqs-item">
+                        <span className={`sysdesign-reqs-bullet ${section.key}`}>•</span><span>{requirement}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        
         <div className="sysdesign-right-pane">
-          
           <div className="sysdesign-canvas-header">
             <div className="sysdesign-add-nodes-group">
               <span className="sysdesign-add-nodes-label">Add Component:</span>
-              <button
-                onClick={() => handleAddComponent("cache")}
-                className="sysdesign-add-node-btn cache"
-              >
-                <Plus className="h-3 w-3" /> Redis Cache
-              </button>
-              <button
-                onClick={() => handleAddComponent("db")}
-                className="sysdesign-add-node-btn db"
-              >
-                <Plus className="h-3 w-3" /> DB Replica
-              </button>
-              <button
-                onClick={() => handleAddComponent("mq")}
-                className="sysdesign-add-node-btn mq"
-              >
-                <Plus className="h-3 w-3" /> Kafka Queue
-              </button>
+              {ADD_COMPONENT_OPTIONS.map((option) => (
+                <button key={option.key} onClick={() => handleAddComponent(option.key)} className={`sysdesign-add-node-btn ${option.key}`}><Plus className="h-3 w-3" /> {option.btnLabel}</button>
+              ))}
             </div>
-
-            <button
-              onClick={handleEvaluateDesign}
-              disabled={isEvaluating}
-              className="sysdesign-audit-btn"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Audit Architecture
-            </button>
+            <button onClick={handleEvaluateDesign} disabled={isEvaluating} className="sysdesign-audit-btn"><Sparkles className="h-3.5 w-3.5" /> Audit Architecture</button>
           </div>
 
-          
           <div className="sysdesign-canvas-body">
-            <h3 className="sysdesign-canvas-title">
-              Active Architecture Nodes ({addedComponents.length})
-            </h3>
-
+            <h3 className="sysdesign-canvas-title">Active Architecture Nodes ({addedComponents.length})</h3>
             <div className="sysdesign-nodes-grid">
-              {addedComponents.map((comp) => {
-                const Icon = comp.icon;
-                const statusColor = comp.status.includes("text-amber-400") ? "var(--amber-accent)" : comp.status.includes("text-cyan-400") ? "var(--cyan-accent)" : comp.status.includes("text-purple-400") ? "var(--purple-accent)" : comp.status.includes("text-emerald-400") ? "var(--emerald-accent)" : "var(--text-primary)";
+              {addedComponents.map((component) => {
+                const ComponentIcon = component.icon;
+                const statusToneClass = getNodeIconToneClass(component.status);
                 return (
-                  <div
-                    key={comp.id}
-                    className="sysdesign-node-card"
-                  >
+                  <div key={component.id} className="sysdesign-node-card">
                     <div className="sysdesign-node-card-left">
-                      <div className="sysdesign-node-icon-box">
-                        <Icon className="h-5 w-5" style={{ color: statusColor }} />
-                      </div>
+                      <div className="sysdesign-node-icon-box"><ComponentIcon className={`h-5 w-5 ${statusToneClass}`} /></div>
                       <div>
-                        <p className="sysdesign-node-card-name">{comp.name}</p>
-                        <span className="sysdesign-node-card-type">{comp.type}</span>
+                        <p className="sysdesign-node-card-name">{component.name}</p>
+                        <span className="sysdesign-node-card-type">{component.type}</span>
                       </div>
                     </div>
-
-                    <button
-                      onClick={() => handleRemoveComponent(comp.id)}
-                      className="sysdesign-node-delete-btn"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <button onClick={() => handleRemoveComponent(component.id)} className="sysdesign-node-delete-btn"><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 );
               })}
             </div>
-
-            
-            {isEvaluating ? (
-              <div className="popover-body" style={{ color: "var(--purple-accent)" }}>
-                <Loader2 className="search-loader" style={{ position: "static", margin: "1rem", color: "var(--purple-accent)" }} />
+            {isEvaluating && (
+              <div className="popover-body sysdesign-evaluating-state">
+                <Loader2 className="search-loader sysdesign-evaluating-loader" />
                 Running AI System Audit against FAANG SLA benchmarks...
               </div>
-            ) : reviewResult ? (
-              <div className="practice-streak-widget" style={{ borderColor: "var(--emerald-border)", background: "rgba(16, 185, 129, 0.05)", marginTop: "1.5rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            )}
+            {!isEvaluating && reviewResult && (
+              <div className="practice-streak-widget sysdesign-review-card">
+                <div className="sysdesign-review-header">
                   <div>
-                    <span className="popover-header-badge" style={{ color: "var(--emerald-accent)", backgroundColor: "var(--emerald-bg)", borderColor: "var(--emerald-border)" }}>AI Audit Result</span>
-                    <h4 className="sysdesign-topic-title" style={{ marginTop: "0.25rem" }}>{reviewResult.tier}</h4>
+                    <span className="popover-header-badge sysdesign-review-badge">AI Audit Result</span>
+                    <h4 className="sysdesign-topic-title sysdesign-review-tier">{reviewResult.tier}</h4>
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <span style={{ fontSize: "1.5rem", fontWeight: "bold", color: "var(--emerald-accent)" }}>{reviewResult.score}</span>
+                  <div className="sysdesign-review-score-wrap">
+                    <span className="sysdesign-review-score-value">{reviewResult.score}</span>
                     <span className="ide-example-label"> / 100</span>
                   </div>
                 </div>
 
-                <div className="sysdesign-reqs-section" style={{ marginTop: "1rem" }}>
-                  <p style={{ fontSize: "12px", fontWeight: "bold", color: "var(--emerald-accent)" }}>Key Architectural Strengths:</p>
-                  <ul className="ide-constraints-list" style={{ listStyleType: "disc" }}>
-                    {reviewResult.strengths.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="sysdesign-reqs-section" style={{ marginTop: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.1)" }}>
-                  <p style={{ fontSize: "12px", fontWeight: "bold", color: "var(--amber-accent)" }}>Recommended Enhancements:</p>
-                  <ul className="ide-constraints-list" style={{ listStyleType: "disc" }}>
-                    {reviewResult.improvements.map((imp, i) => (
-                      <li key={i}>{imp}</li>
-                    ))}
-                  </ul>
-                </div>
+                {reviewSections.map((section) => (
+                  <div key={section.title} className={`sysdesign-reqs-section sysdesign-review-section ${section.bordered ? "bordered" : ""}`}>
+                    <p className={`sysdesign-review-section-title ${section.toneClass}`}>{section.title}</p>
+                    <ul className="ide-constraints-list sysdesign-review-list">
+                      {section.items.map((item, index) => <li key={index}>{item}</li>)}
+                    </ul>
+                  </div>
+                ))}
               </div>
-            ) : null}
+            )}
           </div>
         </div>
       </main>

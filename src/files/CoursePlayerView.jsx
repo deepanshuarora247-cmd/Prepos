@@ -1,32 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  ArrowLeft,
-  BookOpen,
-  Play,
-  Pause,
-  CheckCircle2,
-  Clock,
-  Award,
-  Sparkles,
-  ChevronRight,
-  ChevronDown,
-  FileText,
-  HelpCircle,
-  MessageSquare,
-  Send,
-  Loader2,
-  Check,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  Maximize2,
-  Share2,
-  Download,
-  AlertCircle,
-  ExternalLink,
-  Tv,
-  Film,
-  Sliders
+  ArrowLeft, BookOpen, Play, Pause, CheckCircle2, Award,
+  FileText, HelpCircle, MessageSquare, Send, Loader2, Check,
+  Volume2, VolumeX, Maximize2
 } from "lucide-react";
 import "./CoursePlayerView.css";
 
@@ -150,207 +126,203 @@ function maxSubarraySum(arr, k) {
   }
 ];
 
+const PLAYER_TABS = [
+  { id: "video", label: "Interactive Video Lecture", icon: Play },
+  { id: "notes", label: "Notes & Code Snippets", icon: FileText },
+  { id: "quiz", label: "API Knowledge Quiz", icon: HelpCircle },
+  { id: "ai", label: "AI Course Tutor", icon: MessageSquare }
+];
+
+const VIDEO_SOURCES = [
+  { id: "iframe", label: "YouTube (Embed)" },
+  { id: "html5", label: "HTML5 Player" }
+];
+
+const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2];
+
+// Format seconds into MM:SS for the video player readout
+function formatTime(seconds) {
+  if (isNaN(seconds)) return "00:00";
+  const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const remainingSeconds = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return `${minutes}:${remainingSeconds}`;
+}
+
+// Find the active lesson and its parent module title inside a course
+function findLessonInCourse(course, lessonId) {
+  if (!course || !lessonId) return null;
+  for (const module of course.modules) {
+    const lesson = module.lessons.find((item) => item.id === lessonId);
+    if (lesson) return { moduleTitle: module.title, lesson };
+  }
+  return null;
+}
+
+// Find the first lesson ID in a course so the player can open it by default
+function getFirstLessonId(course) {
+  if (!course || !course.modules || course.modules.length === 0) return null;
+  const firstModule = course.modules[0];
+  if (!firstModule.lessons || firstModule.lessons.length === 0) return null;
+  return firstModule.lessons[0].id;
+}
+
+// Determine the visual state class ("correct", "wrong", or "") for a quiz option
+function getQuizOptionClass(optionIndex, selectedOption, quizResult) {
+  const isSelected = selectedOption === optionIndex;
+  if (!quizResult) {
+    if (isSelected) return "correct";
+    return "";
+  }
+  if (optionIndex === quizResult.correctIndex) return "correct";
+  if (isSelected && !quizResult.isCorrect) return "wrong";
+  return "";
+}
+
 export default function CoursePlayerView({ courseId, onBackToCourses }) {
   const [courseData, setCourseData] = useState(null);
   const [activeLessonId, setActiveLessonId] = useState(null);
   const [completedLessons, setCompletedLessons] = useState([]);
-  const [activeTab, setActiveTab] = useState("video"); 
-
-  
+  const [activeTab, setActiveTab] = useState("video");
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [videoDuration, setVideoDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [videoSourceMode, setVideoSourceMode] = useState("html5"); 
-
-  
+  const [videoSourceMode, setVideoSourceMode] = useState("html5");
   const [selectedOption, setSelectedOption] = useState(null);
   const [quizResult, setQuizResult] = useState(null);
-
-  
   const [chatMessages, setChatMessages] = useState([
     { role: "assistant", content: "Hi! I am your AI Masterclass Tutor. Ask me any conceptual or clarification questions about this lesson!" }
   ]);
   const [aiMessage, setAiMessage] = useState("");
   const [isAiLoading, setIsAiLoading] = useState(false);
-
-  
   const [showCertificateModal, setShowCertificateModal] = useState(false);
 
   const videoRef = useRef(null);
   const containerRef = useRef(null);
 
   useEffect(() => {
-    // Basic REST API GET request for course details
-    fetch("/api/courses.json")
-      .then((res) => res.json())
-      .then((data) => {
-        const found = data.find((c) => c.id === courseId) || FALLBACK_COURSES.find((c) => c.id === courseId) || data[0];
-        setCourseData(found);
-        const firstLesson = found.modules?.[0]?.lessons?.[0]?.id || null;
-        setActiveLessonId(firstLesson);
-      })
-      .catch((err) => {
-        console.warn("Failed to fetch course from REST API, using fallback:", err);
-        const course = FALLBACK_COURSES.find((c) => c.id === courseId) || FALLBACK_COURSES[0];
-        setCourseData(course);
-        const firstLesson = course.modules[0]?.lessons[0]?.id || null;
-        setActiveLessonId(firstLesson);
-      });
-
-    const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-    let completed = enrolledMap[courseId] || [];
-    if (!Array.isArray(completed)) {
-      completed = [];
+    // Load course details from API, or fall back to local data if offline
+    async function loadCourse() {
+      try {
+        const response = await fetch("/api/courses.json");
+        const courses = await response.json();
+        const matchedCourse =
+          courses.find((course) => course.id === courseId) ||
+          FALLBACK_COURSES.find((course) => course.id === courseId) ||
+          courses[0];
+        setCourseData(matchedCourse);
+        setActiveLessonId(getFirstLessonId(matchedCourse));
+      } catch (error) {
+        console.warn("Failed to fetch course from REST API, using fallback:", error);
+        const fallbackCourse = FALLBACK_COURSES.find((course) => course.id === courseId) || FALLBACK_COURSES[0];
+        setCourseData(fallbackCourse);
+        setActiveLessonId(getFirstLessonId(fallbackCourse));
+      }
     }
-    setCompletedLessons(completed);
+    loadCourse();
+
+    // Restore completed lessons for this course from localStorage
+    const progressMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
+    const savedCompleted = progressMap[courseId];
+    if (Array.isArray(savedCompleted)) setCompletedLessons(savedCompleted);
+    else setCompletedLessons([]);
   }, [courseId]);
 
   useEffect(() => {
-    
+    // Persist completed lessons to localStorage whenever they change
     if (!courseId || completedLessons.length === 0) return;
-    const enrolledMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
-    enrolledMap[courseId] = completedLessons;
-    localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(enrolledMap));
+    const progressMap = JSON.parse(localStorage.getItem(STORAGE_KEY_PROGRESS) || "{}");
+    progressMap[courseId] = completedLessons;
+    localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progressMap));
   }, [completedLessons, courseId]);
 
-  
-  let lessonContent = null;
-  if (courseData && activeLessonId) {
-    for (let i = 0; i < courseData.modules.length; i++) {
-      const mod = courseData.modules[i];
-      let foundLesson = null;
-      for (let j = 0; j < mod.lessons.length; j++) {
-        if (mod.lessons[j].id === activeLessonId) {
-          foundLesson = mod.lessons[j];
-          break;
-        }
-      }
-      if (foundLesson) {
-        lessonContent = {
-          moduleTitle: mod.title,
-          lesson: foundLesson
-        };
-        break;
-      }
-    }
-  }
-
-  
-  let progressPercent = 0;
-  if (courseData) {
-    let totalLessonsCount = 0;
-    for (let i = 0; i < courseData.modules.length; i++) {
-      totalLessonsCount = totalLessonsCount + courseData.modules[i].lessons.length;
-    }
-    if (totalLessonsCount > 0) {
-      progressPercent = Math.round((completedLessons.length / totalLessonsCount) * 100);
-    }
-  }
-
-  
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-        setIsPlaying(false);
-      } else {
-        videoRef.current.play().then(() => {
-          setIsPlaying(true);
-        }).catch((e) => {
-          console.error("Play failed:", e);
-        });
-      }
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-      setVideoDuration(videoRef.current.duration);
-    }
-  };
-
-  const handleSeek = (e) => {
-    const val = Number(e.target.value);
-    setCurrentTime(val);
-    if (videoRef.current) {
-      videoRef.current.currentTime = val;
-    }
-  };
-
-  const toggleMute = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
-    }
-  };
-
-  const handleSpeedChange = (speed) => {
-    setPlaybackSpeed(speed);
-    if (videoRef.current) {
-      videoRef.current.playbackRate = speed;
-    }
-  };
-
-  const toggleFullscreen = () => {
-    if (containerRef.current) {
-      if (document.fullscreenElement) {
-        document.exitFullscreen();
-      } else {
-        containerRef.current.requestFullscreen();
-      }
-    }
-  };
-
-  const formatTime = (seconds) => {
-    if (isNaN(seconds)) return "00:00";
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
-
-  
   useEffect(() => {
     setSelectedOption(null);
     setQuizResult(null);
   }, [activeLessonId]);
 
-  const handleEvaluateQuiz = () => {
-    if (selectedOption === null || !lessonContent?.lesson?.quiz) return;
-    const correct = selectedOption === lessonContent.lesson.quiz.correctIndex;
-    setQuizResult({
-      isCorrect: correct,
-      correctIndex: lessonContent.lesson.quiz.correctIndex,
-      explanation: lessonContent.lesson.quiz.explanation
-    });
+  const lessonContent = findLessonInCourse(courseData, activeLessonId);
+  const activeLesson = lessonContent ? lessonContent.lesson : null;
+  const activeQuiz = activeLesson ? activeLesson.quiz : null;
 
-    if (correct && !completedLessons.includes(activeLessonId)) {
-      setCompletedLessons((prev) => [...prev, activeLessonId]);
+  let totalLessonsCount = 0;
+  if (courseData) {
+    for (const module of courseData.modules) {
+      totalLessonsCount += module.lessons.length;
     }
+  }
+  let progressPercent = 0;
+  if (totalLessonsCount > 0) progressPercent = Math.round((completedLessons.length / totalLessonsCount) * 100);
+  const isLessonCompleted = completedLessons.includes(activeLessonId);
+
+  const markLessonCompleted = () => {
+    if (!isLessonCompleted) {
+      const updated = [...completedLessons, activeLessonId];
+      setCompletedLessons(updated);
+    }
+  };
+
+  const togglePlay = () => {
+    const videoElement = videoRef.current;
+    if (!videoElement) return;
+    if (isPlaying) {
+      videoElement.pause();
+      setIsPlaying(false);
+    } else {
+      videoElement.play().then(() => setIsPlaying(true)).catch((error) => console.error("Play failed:", error));
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (!videoRef.current) return;
+    setCurrentTime(videoRef.current.currentTime);
+    setVideoDuration(videoRef.current.duration);
+  };
+
+  const toggleMute = () => {
+    if (!videoRef.current) return;
+    videoRef.current.muted = !isMuted;
+    setIsMuted(!isMuted);
+  };
+
+  const handleSpeedChange = (speed) => {
+    setPlaybackSpeed(speed);
+    if (videoRef.current) videoRef.current.playbackRate = speed;
+  };
+
+  const toggleFullscreen = () => {
+    if (!containerRef.current) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else containerRef.current.requestFullscreen();
+  };
+
+  const handleEvaluateQuiz = () => {
+    if (selectedOption === null || !activeQuiz) return;
+    const isCorrect = selectedOption === activeQuiz.correctIndex;
+    setQuizResult({ isCorrect, correctIndex: activeQuiz.correctIndex, explanation: activeQuiz.explanation });
+    if (isCorrect) markLessonCompleted();
   };
 
   const handleSendChatMessage = () => {
     if (!aiMessage.trim()) return;
-    const updatedMsgs = [...chatMessages, { role: "user", content: aiMessage }];
-    setChatMessages(updatedMsgs);
+    const updatedMessages = [...chatMessages, { role: "user", content: aiMessage }];
+    setChatMessages(updatedMessages);
     setAiMessage("");
     setIsAiLoading(true);
-
     setTimeout(() => {
       setIsAiLoading(false);
-      setChatMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: `Great question! In distributed web architectures, the caching layer acts as a buffer. For the concept you are querying, Nginx leverages hash algorithms to bind client IPs to specific servers, which maintains sticky sessions.` }
+      setChatMessages([
+        ...updatedMessages,
+        { role: "assistant", content: "Great question! In distributed web architectures, the caching layer acts as a buffer. For the concept you are querying, Nginx leverages hash algorithms to bind client IPs to specific servers, which maintains sticky sessions." }
       ]);
     }, 900);
   };
 
   if (!courseData || !activeLessonId) {
     return (
-      <div className="player-container" style={{ justifyContent: "center", alignItems: "center" }}>
-        <Loader2 className="search-loader" style={{ position: "static", color: "var(--cyan-accent)" }} />
+      <div className="player-container player-loading-state">
+        <Loader2 className="search-loader player-loading-spinner" />
         Loading player...
       </div>
     );
@@ -358,167 +330,125 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
 
   return (
     <div className="player-container">
-      
       <header className="player-header">
         <div className="player-header-left">
-          <button onClick={onBackToCourses} className="player-back-btn">
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Catalog
-          </button>
+          <button onClick={onBackToCourses} className="player-back-btn"><ArrowLeft className="h-3.5 w-3.5" /> Back to Catalog</button>
           <span className="player-header-divider">/</span>
           <div className="player-header-title">
-            <BookOpen className="h-4 w-4" style={{ color: "var(--cyan-accent)", flexShrink: 0 }} />
+            <BookOpen className="h-4 w-4 player-header-book-icon" />
             <h1>{courseData.title}</h1>
           </div>
         </div>
 
         <div className="player-header-right">
-          <div className="player-api-badge">
-            <span className="player-api-badge-pulse" />
-            <span>API Connected: 200 OK</span>
-          </div>
-
+          <div className="player-api-badge"><span className="player-api-badge-pulse" /><span>API Connected: 200 OK</span></div>
           <div className="player-header-progress">
             <div className="player-progress-bar-slot">
-              <div
-                className="player-progress-bar-fill"
-                style={{ width: `${progressPercent}%` }}
-              />
+              <div className="player-progress-bar-fill" style={{ width: `${progressPercent}%` }} />
             </div>
             <span className="player-progress-percent">{progressPercent}%</span>
           </div>
-
           {progressPercent === 100 && (
-            <button
-              onClick={() => setShowCertificateModal(true)}
-              className="sysdesign-audit-btn"
-              style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-accent)", borderColor: "var(--amber-border)" }}
-            >
-              <Award className="h-3.5 w-3.5" />
-              Certificate
-            </button>
+            <button onClick={() => setShowCertificateModal(true)} className="sysdesign-audit-btn player-cert-btn"><Award className="h-3.5 w-3.5" /> Certificate</button>
           )}
         </div>
       </header>
 
-      
       <div className="player-workspace">
-        
         <aside className="player-sidebar">
           <div className="player-sidebar-header">
-            <span className="courses-banner-tag" style={{ fontSize: "9px" }}>Course Syllabus</span>
+            <span className="courses-banner-tag player-syllabus-tag">Course Syllabus</span>
             <h2>{courseData.instructor}</h2>
             <p>{courseData.instructorRole}</p>
           </div>
 
           <div className="player-syllabus-list">
-            {courseData.modules.map((mod) => (
-              <div key={mod.id} className="player-module-folder">
+            {courseData.modules.map((module) => (
+              <div key={module.id} className="player-module-folder">
                 <div className="player-module-folder-header">
-                  <span>{mod.title}</span>
-                  <span>{mod.lessons.length} lessons</span>
+                  <span>{module.title}</span>
+                  <span>{module.lessons.length} lessons</span>
                 </div>
                 <div className="player-module-lessons-group">
-                  {mod.lessons.map((les) => {
-                    const isCompleted = completedLessons.includes(les.id);
-                    const isActive = les.id === activeLessonId;
-
-                    return (
-                      <button
-                        key={les.id}
-                        onClick={() => setActiveLessonId(les.id)}
-                        className={`player-lesson-row-btn ${isActive ? "active" : ""}`}
-                      >
-                        <div className="player-lesson-row-left">
-                          {isCompleted ? (
-                            <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "var(--emerald-accent)" }} />
-                          ) : (
-                            <Play className="h-3 w-3" style={{ color: "var(--text-muted)" }} />
-                          )}
-                          <span>{les.title}</span>
-                        </div>
-                        <span className="player-lesson-duration-badge">{les.duration}</span>
-                      </button>
-                    );
-                  })}
+                  {module.lessons.map((lesson) => (
+                    <button
+                      key={lesson.id}
+                      onClick={() => setActiveLessonId(lesson.id)}
+                      className={`player-lesson-row-btn ${lesson.id === activeLessonId ? "active" : ""}`}
+                    >
+                      <div className="player-lesson-row-left">
+                        {completedLessons.includes(lesson.id) ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 player-lesson-done-icon" />
+                        ) : (
+                          <Play className="h-3 w-3 player-lesson-play-icon" />
+                        )}
+                        <span>{lesson.title}</span>
+                      </div>
+                      <span className="player-lesson-duration-badge">{lesson.duration}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             ))}
           </div>
         </aside>
 
-        
         <main className="player-viewer-panel">
-          {lessonContent && lessonContent.lesson ? (
+          {activeLesson ? (
             <div className="player-viewer-inner">
               <div>
-                <span className="popover-header-badge" style={{ color: "var(--cyan-accent)", backgroundColor: "var(--cyan-bg)", borderColor: "var(--cyan-border)" }}>
-                  {lessonContent.moduleTitle}
-                </span>
-                <h2 className="player-viewer-title">{lessonContent.lesson.title}</h2>
-                <p className="player-viewer-desc">{lessonContent.lesson.summary}</p>
+                <span className="popover-header-badge player-module-badge">{lessonContent.moduleTitle}</span>
+                <h2 className="player-viewer-title">{activeLesson.title}</h2>
+                <p className="player-viewer-desc">{activeLesson.summary}</p>
               </div>
 
-              
-              <div className="categories-nav" style={{ gap: "0.75rem", borderBottom: "1px solid rgba(255, 255, 255, 0.1)", paddingBottom: "0.5rem" }}>
-                {[
-                  { id: "video", label: "Interactive Video Lecture", icon: Play },
-                  { id: "notes", label: "Notes & Code Snippets", icon: FileText },
-                  { id: "quiz", label: "API Knowledge Quiz", icon: HelpCircle },
-                  { id: "ai", label: "AI Course Tutor", icon: MessageSquare }
-                ].map((t) => {
-                  const active = activeTab === t.id;
+              <div className="categories-nav player-tabs-nav">
+                {PLAYER_TABS.map((tab) => {
+                  const isActive = activeTab === tab.id;
                   return (
                     <button
-                      key={t.id}
-                      onClick={() => setActiveTab(t.id)}
-                      className={`category-tab ${active ? "active" : ""}`}
-                      style={{ fontSize: "11px", paddingBottom: "0.25rem" }}
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`category-tab player-tab-btn ${isActive ? "active" : ""}`}
                     >
-                      {t.label}
-                      {active && <div className="category-indicator" />}
+                      {tab.label}
+                      {isActive && <div className="category-indicator" />}
                     </button>
                   );
                 })}
               </div>
 
-              
               {activeTab === "video" && (
                 <div className="player-tab-body">
-                  <div className="resume-banner-row no-print" style={{ padding: "0.50rem 1rem", border: "1px solid var(--panel-border)", background: "rgba(255, 255, 255, 0.02)", flexDirection: "row", justifyContent: "space-between", borderRadius: "0.75rem" }}>
-                    <div style={{ display: "flex", gap: "0.5rem", fontSize: "11px", color: "var(--text-secondary)" }}>
+                  <div className="resume-banner-row no-print player-source-bar">
+                    <div className="player-source-group">
                       <span>Source Mode:</span>
-                      <button
-                        onClick={() => setVideoSourceMode("iframe")}
-                        className="category-tab"
-                        style={{ border: "none", fontSize: "11px", color: videoSourceMode === "iframe" ? "var(--cyan-accent)" : "var(--text-muted)", paddingBottom: 0 }}
-                      >
-                        YouTube (Embed)
-                      </button>
-                      <button
-                        onClick={() => setVideoSourceMode("html5")}
-                        className="category-tab"
-                        style={{ border: "none", fontSize: "11px", color: videoSourceMode === "html5" ? "var(--cyan-accent)" : "var(--text-muted)", paddingBottom: 0 }}
-                      >
-                        HTML5 Player
-                      </button>
+                      {VIDEO_SOURCES.map((source) => (
+                        <button
+                          key={source.id}
+                          onClick={() => setVideoSourceMode(source.id)}
+                          className={`category-tab player-source-btn ${videoSourceMode === source.id ? "active-source" : ""}`}
+                        >
+                          {source.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
                   <div className="player-video-box-container" ref={containerRef}>
                     {videoSourceMode === "iframe" ? (
                       <iframe
-                        src={lessonContent.lesson.videoUrl || "https://www.youtube.com/embed/GcT7V3L4DG4"}
-                        title={lessonContent.lesson.title}
+                        src={activeLesson.videoUrl || "https://www.youtube.com/embed/GcT7V3L4DG4"}
+                        title={activeLesson.title}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                         className="player-iframe-media"
                       />
                     ) : (
-                      <div style={{ position: "relative", width: "100%", height: "100%" }}>
+                      <div className="player-html5-wrapper">
                         <video
                           ref={videoRef}
-                          src={lessonContent.lesson.sampleMp4 || "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
+                          src={activeLesson.sampleMp4 || "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
                           crossOrigin="anonymous"
                           preload="metadata"
                           onTimeUpdate={handleTimeUpdate}
@@ -536,140 +466,87 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
                             <button onClick={toggleMute} className="player-ctrl-btn">
                               {isMuted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
                             </button>
-                            <span style={{ fontSize: "11px" }}>
+                            <span className="player-time-readout">
                               {formatTime(currentTime)} / {formatTime(videoDuration || 300)}
                             </span>
                           </div>
 
                           <div className="player-video-controls-left">
-                            <div style={{ display: "flex", gap: "0.25rem" }}>
-                              {[1, 1.25, 1.5, 2].map((s) => (
+                            <div className="player-speed-group">
+                              {PLAYBACK_SPEEDS.map((speed) => (
                                 <button
-                                  key={s}
-                                  onClick={() => handleSpeedChange(s)}
-                                  className="popover-header-badge"
-                                  style={{ padding: "0.125rem 0.25rem", cursor: "pointer", color: playbackSpeed === s ? "var(--cyan-accent)" : undefined }}
+                                  key={speed}
+                                  onClick={() => handleSpeedChange(speed)}
+                                  className={`popover-header-badge player-speed-btn ${playbackSpeed === speed ? "active-speed" : ""}`}
                                 >
-                                  {s}x
+                                  {speed}x
                                 </button>
                               ))}
                             </div>
-                            <button onClick={toggleFullscreen} className="player-ctrl-btn">
-                              <Maximize2 className="h-4 w-4" />
-                            </button>
+                            <button onClick={toggleFullscreen} className="player-ctrl-btn"><Maximize2 className="h-4 w-4" /></button>
                           </div>
                         </div>
                       </div>
                     )}
                   </div>
 
-                  <div className="sysdesign-nodes-grid" style={{ gap: "1rem" }}>
-                    <div className="practice-streak-card" style={{ padding: "1rem" }}>
-                      <h3 className="behavioral-rewrite-header" style={{ color: "var(--cyan-accent)" }}>
-                        <FileText className="h-4 w-4" /> Lesson Transcript
-                      </h3>
-                      <p className="ide-desc-text" style={{ fontSize: "11px", fontFamily: "var(--font-mono)", marginTop: "0.5rem" }}>
-                        "{lessonContent.lesson.transcript}"
-                      </p>
+                  <div className="sysdesign-nodes-grid player-video-meta-grid">
+                    <div className="practice-streak-card player-meta-card">
+                      <h3 className="behavioral-rewrite-header player-transcript-header"><FileText className="h-4 w-4" /> Lesson Transcript</h3>
+                      <p className="ide-desc-text player-transcript-text">"{activeLesson.transcript}"</p>
                     </div>
-
-                    <div className="practice-streak-card" style={{ padding: "1rem", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div className="practice-streak-card player-meta-card player-progress-card">
                       <div>
-                        <h4 className="behavioral-rewrite-header" style={{ color: "var(--emerald-accent)" }}>
-                          <CheckCircle2 className="h-4 w-4" /> Progress Tracker
-                        </h4>
-                        <p className="ide-example-explanation" style={{ border: "none", padding: 0, marginTop: "0.25rem" }}>
-                          Mark this lesson as watched to update your masterclass progress statistics.
-                        </p>
+                        <h4 className="behavioral-rewrite-header player-progress-header"><CheckCircle2 className="h-4 w-4" /> Progress Tracker</h4>
+                        <p className="ide-example-explanation player-progress-desc">Mark this lesson as watched to update your masterclass progress statistics.</p>
                       </div>
-
-                      <button
-                        onClick={() => {
-                          if (!completedLessons.includes(activeLessonId)) {
-                            setCompletedLessons((prev) => [...prev, activeLessonId]);
-                          }
-                        }}
-                        className="course-card-enroll-btn enrolled"
-                        style={{ marginTop: "1rem" }}
-                      >
+                      <button onClick={markLessonCompleted} className="course-card-enroll-btn enrolled player-mark-watched-btn">
                         <Check className="h-3.5 w-3.5" />
-                        {completedLessons.includes(activeLessonId) ? "Completed" : "Mark as Watched"}
+                        {isLessonCompleted ? "Completed" : "Mark as Watched"}
                       </button>
                     </div>
                   </div>
                 </div>
               )}
 
-              
               {activeTab === "notes" && (
                 <div className="player-tab-body">
-                  <div className="player-notes-sheet">
-                    {lessonContent.lesson.theory}
-                  </div>
+                  <div className="player-notes-sheet">{activeLesson.theory}</div>
                 </div>
               )}
 
-              
               {activeTab === "quiz" && (
                 <div className="player-tab-body">
                   <div className="player-quiz-card">
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span className="popover-header-badge" style={{ color: "var(--amber-accent)", backgroundColor: "var(--amber-bg)", borderColor: "var(--amber-border)" }}>Knowledge Quiz</span>
-                      {completedLessons.includes(activeLessonId) && (
-                        <span className="q-api-badge" style={{ backgroundColor: "var(--emerald-bg)", color: "var(--emerald-accent)", borderColor: "var(--emerald-border)" }}>Completed</span>
-                      )}
+                    <div className="player-quiz-header">
+                      <span className="popover-header-badge player-quiz-badge">Knowledge Quiz</span>
+                      {isLessonCompleted && <span className="q-api-badge player-quiz-completed-badge">Completed</span>}
                     </div>
-
-                    <h3 className="player-quiz-question">{lessonContent.lesson.quiz?.question}</h3>
-
+                    <h3 className="player-quiz-question">{activeQuiz ? activeQuiz.question : ""}</h3>
                     <div className="player-quiz-options-list">
-                      {lessonContent.lesson.quiz?.options.map((opt, idx) => {
-                        const isSelected = selectedOption === idx;
-                        let optionClass = "";
-
-                        if (quizResult) {
-                          if (idx === quizResult.correctIndex) {
-                            optionClass = "correct";
-                          } else if (isSelected && !quizResult.isCorrect) {
-                            optionClass = "wrong";
-                          }
-                        } else if (isSelected) {
-                          optionClass = "correct"; 
-                        }
-
+                      {activeQuiz && activeQuiz.options.map((option, optionIndex) => {
+                        const optionClass = getQuizOptionClass(optionIndex, selectedOption, quizResult);
                         return (
                           <button
-                            key={idx}
-                            onClick={() => !quizResult && setSelectedOption(idx)}
-                            disabled={!!quizResult}
+                            key={optionIndex}
+                            onClick={() => { if (!quizResult) setSelectedOption(optionIndex); }}
+                            disabled={Boolean(quizResult)}
                             className={`player-quiz-option-row ${optionClass}`}
                           >
-                            <span style={{ color: "var(--cyan-accent)", marginRight: "0.5rem" }}>{String.fromCharCode(65 + idx)}.</span>
-                            {opt}
+                            <span className="player-quiz-option-letter">{String.fromCharCode(65 + optionIndex)}.</span>
+                            {option}
                           </button>
                         );
                       })}
                     </div>
-
                     {!quizResult ? (
-                      <button
-                        onClick={handleEvaluateQuiz}
-                        disabled={selectedOption === null}
-                        className="sysdesign-audit-btn"
-                        style={{ marginTop: "1rem", alignSelf: "flex-end" }}
-                      >
-                        Submit Answer
-                      </button>
+                      <button onClick={handleEvaluateQuiz} disabled={selectedOption === null} className="sysdesign-audit-btn player-quiz-submit-btn">Submit Answer</button>
                     ) : (
-                      <div className="player-quiz-feedback" style={{
-                        borderColor: quizResult.isCorrect ? "var(--emerald-border)" : "var(--rose-border)",
-                        backgroundColor: quizResult.isCorrect ? "var(--emerald-bg)" : "var(--rose-bg)",
-                        color: quizResult.isCorrect ? "#a7f3d0" : "#fecdd3"
-                      }}>
+                      <div className={`player-quiz-feedback ${quizResult.isCorrect ? "correct" : "wrong"}`}>
                         <HelpCircle className="h-4 w-4 shrink-0" />
                         <div>
-                          <p style={{ fontWeight: "bold" }}>{quizResult.isCorrect ? "Correct!" : "Incorrect"}</p>
-                          <p style={{ marginTop: "0.25rem" }}>{quizResult.explanation}</p>
+                          <p className="player-quiz-feedback-title">{quizResult.isCorrect ? "Correct!" : "Incorrect"}</p>
+                          <p className="player-quiz-feedback-desc">{quizResult.explanation}</p>
                         </div>
                       </div>
                     )}
@@ -677,20 +554,16 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
                 </div>
               )}
 
-              
               {activeTab === "ai" && (
                 <div className="player-tab-body">
                   <div className="player-ai-chat-window">
                     <div className="player-ai-chat-body">
-                      {chatMessages.map((msg, i) => (
-                        <div key={i} className={`player-ai-chat-bubble ${msg.role}`}>
-                          {msg.content}
-                        </div>
+                      {chatMessages.map((message, index) => (
+                        <div key={index} className={`player-ai-chat-bubble ${message.role}`}>{message.content}</div>
                       ))}
                       {isAiLoading && (
                         <div className="player-ai-chat-bubble assistant">
-                          <Loader2 className="search-loader" style={{ position: "static", color: "var(--text-secondary)" }} />
-                          Thinking...
+                          <Loader2 className="search-loader player-ai-loader" /> Thinking...
                         </div>
                       )}
                     </div>
@@ -699,50 +572,37 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
                       <input
                         type="text"
                         value={aiMessage}
-                        onChange={(e) => setAiMessage(e.target.value)}
+                        onChange={(event) => setAiMessage(event.target.value)}
                         placeholder="Ask the AI Masterclass Tutor..."
                         className="player-ai-chat-field"
-                        onKeyDown={(e) => e.key === "Enter" && handleSendChatMessage()}
+                        onKeyDown={(event) => { if (event.key === "Enter") handleSendChatMessage(); }}
                       />
-                      <button onClick={handleSendChatMessage} className="player-ai-chat-send-btn">
-                        <Send className="h-4 w-4" />
-                      </button>
+                      <button onClick={handleSendChatMessage} className="player-ai-chat-send-btn"><Send className="h-4 w-4" /></button>
                     </div>
                   </div>
                 </div>
               )}
             </div>
           ) : (
-            <div className="popover-body" style={{ color: "var(--text-secondary)" }}>
+            <div className="popover-body player-empty-lesson">
               Select a lesson from the syllabus sidebar to begin learning.
             </div>
           )}
         </main>
       </div>
 
-      
       {showCertificateModal && (
         <div className="player-cert-modal-backdrop" onClick={() => setShowCertificateModal(false)}>
-          <div className="player-cert-card" onClick={(e) => e.stopPropagation()}>
-            <div className="player-cert-seal">
-              <Award className="h-8 w-8" />
-            </div>
-
+          <div className="player-cert-card" onClick={(event) => event.stopPropagation()}>
+            <div className="player-cert-seal"><Award className="h-8 w-8" /></div>
             <div className="player-cert-body">
               <h2>Certificate of Completion</h2>
-              <p style={{ fontSize: "12px", color: "var(--text-secondary)", marginTop: "0.5rem" }}>This certifies that</p>
+              <p className="player-cert-text-spaced">This certifies that</p>
               <div className="player-cert-recipient">Deepanshu Arora</div>
-              <p style={{ fontSize: "12px", color: "var(--text-secondary)" }}>has successfully mastered the curriculum requirements for the course</p>
-              <h3 style={{ fontSize: "1.25rem", color: "#fff", marginTop: "0.5rem", fontWeight: "bold" }}>{courseData.title}</h3>
+              <p className="player-cert-text">has successfully mastered the curriculum requirements for the course</p>
+              <h3 className="player-cert-course-title">{courseData.title}</h3>
             </div>
-
-            <button
-              onClick={() => setShowCertificateModal(false)}
-              className="sandbox-back-btn"
-              style={{ marginTop: "1rem" }}
-            >
-              Close Certificate
-            </button>
+            <button onClick={() => setShowCertificateModal(false)} className="sandbox-back-btn player-cert-close-btn">Close Certificate</button>
           </div>
         </div>
       )}
