@@ -43,7 +43,7 @@ describe("InterviewPrepDashboard", () => {
   });
 
   // Search bar filtering, empty state, clearing, and navigating to other views
-  it("filters website search results, clears search, and navigates to views and back", () => {
+  it("filters website search results, clears search, and navigates to views and back", async () => {
     const { container } = renderDashboard();
 
     const searchInput = screen.getByPlaceholderText("Search courses, practice, roadmap...");
@@ -58,7 +58,7 @@ describe("InterviewPrepDashboard", () => {
     fireEvent.change(searchInput, { target: { value: "5-Step Sliding Window" } });
     fireEvent.click(within(container.querySelector(".search-results-popover")).getByText("5-Step Sliding Window Pattern"));
     expect(
-      screen.getByRole("heading", { level: 1, name: "The Ultimate 5-Step Sliding Window Pattern Guide" })
+      await screen.findByRole("heading", { level: 1, name: "The Ultimate 5-Step Sliding Window Pattern Guide" })
     ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -70,6 +70,7 @@ describe("InterviewPrepDashboard", () => {
       target: { value: "System Design Patterns" },
     });
     fireEvent.click(within(container.querySelector(".search-results-popover")).getByText("System Design Patterns"));
+    expect(await screen.findByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.queryByText("Prep modules")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Dashboard" }));
@@ -107,7 +108,7 @@ describe("InterviewPrepDashboard", () => {
   });
 
   // Toggle agenda completion and create a new event via the Add Event modal
-  it("toggles agenda item completion and adds a new agenda event via modal", () => {
+  it("toggles agenda item completion and adds a new agenda event via modal", async () => {
     const { container } = renderDashboard();
 
     const firstAgendaTitle = screen.getByText("Mock Technical — Backend");
@@ -120,7 +121,7 @@ describe("InterviewPrepDashboard", () => {
 
     // Open Add Event modal and scope queries inside the modal card
     fireEvent.click(screen.getByRole("button", { name: "Add Event" }));
-    expect(screen.getByText("Add New Event")).toBeInTheDocument();
+    expect(await screen.findByText("Add New Event")).toBeInTheDocument();
     const modal = within(container.querySelector(".agenda-modal-card"));
 
     // Submitting empty form shows validation error
@@ -153,11 +154,11 @@ describe("InterviewPrepDashboard", () => {
   });
 
   // Launch Question of the Day in DSA Sandbox and navigate back
-  it("opens DSA Sandbox from Question of the day and returns back to dashboard", () => {
+  it("opens DSA Sandbox from Question of the day and returns back to dashboard", async () => {
     renderDashboard();
 
     fireEvent.click(screen.getByRole("button", { name: "Solve now" }));
-    expect(screen.getByText("DSA Sandbox")).toBeInTheDocument();
+    expect(await screen.findByText("DSA Sandbox")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Longest Substring Without Repeating Characters" })
     ).toBeInTheDocument();

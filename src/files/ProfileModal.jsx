@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { User, X, Briefcase, Building2, Github, Linkedin, Plus, Save, Palette } from "lucide-react";
+import { DEFAULT_PROFILE } from "./dashboardData.js";
 import "./ProfileModal.css";
+
+export { DEFAULT_PROFILE };
 
 export const AVATAR_GRADIENTS = [
   { id: "sunset", label: "Cyber Sunset", value: "linear-gradient(135deg, #fb923c, #ec4899)" },
@@ -11,21 +14,7 @@ export const AVATAR_GRADIENTS = [
   { id: "cosmic", label: "Cosmic Indigo", value: "linear-gradient(135deg, #6366f1, #a855f7)" }
 ];
 
-export const DEFAULT_PROFILE = {
-  name: "Deepanshu Arora",
-  headline: "Senior Full-Stack Engineer",
-  targetCompany: "Meta",
-  targetLevel: "L5 - Senior Software Engineer",
-  bio: "Preparing for Tier-1 engineering interview loops. Focusing on distributed systems scalability, graph traversal patterns, and behavioral STAR stories.",
-  github: "github.com/deepanshu-dev",
-  linkedin: "linkedin.com/in/deepanshu-arora",
-  avatarGradient: "linear-gradient(135deg, #fb923c, #ec4899)",
-  skills: ["React 18", "TypeScript", "Node.js", "System Design", "Dynamic Programming", "Python"],
-  streakDays: 14,
-  solvedCount: 142,
-  rank: 42,
-  readinessScore: 84
-};
+// Default profile imported from dashboardData.js
 
 const TABS = [
   { id: "general", label: "Details & Bio" },

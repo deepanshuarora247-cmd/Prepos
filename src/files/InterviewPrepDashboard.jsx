@@ -1,31 +1,34 @@
-import React, { useState } from "react";
+import React, { useState, Suspense, lazy } from "react";
 import {
   Terminal, Flame, ChevronRight, ChevronDown, Clock, Play, CheckCircle2,
   Circle, Sparkles, ArrowUpRight, Bell, Settings, Search, Calendar, Plus, User, Target
 } from "lucide-react";
-import DsaSandboxView from "./DsaSandboxView.jsx";
-import SystemDesignView from "./SystemDesignView.jsx";
-import BehavioralMockView from "./BehavioralMockView.jsx";
-import ResumeGraderView from "./ResumeGraderView.jsx";
-import CoursesView from "./CoursesView.jsx";
-import TutorialsView from "./TutorialsView.jsx";
-import AptitudeView from "./AptitudeView.jsx";
-import RoadmapView from "./RoadmapView.jsx";
-import LeaderboardView from "./LeaderboardView.jsx";
 import CodingProblems from "./CodingProblems.jsx";
-import PrepPlanSchedulerModal from "./PrepPlanSchedulerModal.jsx";
-import AddAgendaModal from "./addagendamodel.jsx";
-import CalendarModal from "./CalendarModal.jsx";
-import PracticeStreakModal, { DAILY_PRACTICE_DATA } from "./PracticeStreakModal.jsx";
-import DailyStreakMilestoneModal from "./DailyStreakMilestoneModal.jsx";
-import SettingsModal from "./SettingsModal.jsx";
-import ProfileModal, { DEFAULT_PROFILE } from "./ProfileModal.jsx";
 import { useBranch } from "./BranchContext.jsx";
 import {
   getIsoDate, LOGO_CIRCLES, NAV_CATEGORIES, SEARCHABLE_ITEMS, MODULES,
-  INITIAL_AGENDA, INITIAL_CALENDAR_EVENTS
+  INITIAL_AGENDA, INITIAL_CALENDAR_EVENTS, DEFAULT_PROFILE, DAILY_PRACTICE_DATA
 } from "./dashboardData.js";
 import "./InterviewPrepDashboard.css";
+
+const DsaSandboxView = lazy(() => import("./DsaSandboxView.jsx"));
+const TutorialsView = lazy(() => import("./TutorialsView.jsx"));
+const SIMPLE_VIEWS = {
+  sysdesign: lazy(() => import("./SystemDesignView.jsx")),
+  behavioral: lazy(() => import("./BehavioralMockView.jsx")),
+  resume: lazy(() => import("./ResumeGraderView.jsx")),
+  courses: lazy(() => import("./CoursesView.jsx")),
+  aptitude: lazy(() => import("./AptitudeView.jsx")),
+  roadmap: lazy(() => import("./RoadmapView.jsx")),
+  leaderboard: lazy(() => import("./LeaderboardView.jsx")),
+};
+const PrepPlanSchedulerModal = lazy(() => import("./PrepPlanSchedulerModal.jsx"));
+const AddAgendaModal = lazy(() => import("./addagendamodel.jsx"));
+const CalendarModal = lazy(() => import("./CalendarModal.jsx"));
+const PracticeStreakModal = lazy(() => import("./PracticeStreakModal.jsx"));
+const DailyStreakMilestoneModal = lazy(() => import("./DailyStreakMilestoneModal.jsx"));
+const SettingsModal = lazy(() => import("./SettingsModal.jsx"));
+const ProfileModal = lazy(() => import("./ProfileModal.jsx"));
 
 const getInitials = (name, fallback = "User") => (name || fallback).split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase();
 
@@ -230,24 +233,17 @@ export default function InterviewPrepDashboard() {
     else openView(item.action);
   };
 
-  // Render full-page feature views when the user navigates away from the dashboard
-  if (activeView === "dsa") return <DsaSandboxView onBackToDashboard={backToDashboard} initialQuestionId={initialQuestionId} initialCategory={initialCategory} />;
-  if (activeView === "tutorials") {
+  // Render lazy-loaded full-page feature views when the user navigates away from the dashboard
+  const SimpleView = SIMPLE_VIEWS[activeView];
+  if (activeView !== "dashboard") {
     return (
-      <TutorialsView
-        onBackToDashboard={backToDashboard} initialTutorialId={initialTutorialId}
-        onNavigateToDsa={openDsa}
-        onNavigateToSysDesign={() => openView("sysdesign")} onNavigateToBehavioral={() => openView("behavioral")}
-      />
+      <Suspense fallback={<div className="dashboard-container" />}>
+        {activeView === "dsa" && <DsaSandboxView onBackToDashboard={backToDashboard} initialQuestionId={initialQuestionId} initialCategory={initialCategory} />}
+        {activeView === "tutorials" && <TutorialsView onBackToDashboard={backToDashboard} initialTutorialId={initialTutorialId} onNavigateToDsa={openDsa} onNavigateToSysDesign={() => openView("sysdesign")} onNavigateToBehavioral={() => openView("behavioral")} />}
+        {SimpleView && <SimpleView onBackToDashboard={backToDashboard} />}
+      </Suspense>
     );
   }
-  if (activeView === "sysdesign") return <SystemDesignView onBackToDashboard={backToDashboard} />;
-  if (activeView === "behavioral") return <BehavioralMockView onBackToDashboard={backToDashboard} />;
-  if (activeView === "resume") return <ResumeGraderView onBackToDashboard={backToDashboard} />;
-  if (activeView === "courses") return <CoursesView onBackToDashboard={backToDashboard} />;
-  if (activeView === "aptitude") return <AptitudeView onBackToDashboard={backToDashboard} />;
-  if (activeView === "leaderboard") return <LeaderboardView onBackToDashboard={backToDashboard} />;
-  if (activeView === "roadmap") return <RoadmapView onBackToDashboard={backToDashboard} />;
 
   const handleUpdateProfile = (nextProfile) => {
     setProfile(nextProfile);
@@ -296,13 +292,15 @@ export default function InterviewPrepDashboard() {
 
   return (
     <div className="dashboard-container">
-      <PrepPlanSchedulerModal isOpen={overlay === "scheduler"} onClose={closeOverlay} onStartPractice={startDsa} />
-      <CalendarModal isOpen={overlay === "calendar"} onClose={closeOverlay} customEvents={customCalendarEvents} />
-      <AddAgendaModal isOpen={overlay === "addAgenda"} onClose={closeOverlay} onAddEvent={handleAddAgendaEvent} />
-      <PracticeStreakModal isOpen={overlay === "streak"} onClose={closeOverlay} onStartPractice={startDsa} />
-      <DailyStreakMilestoneModal isOpen={overlay === "milestone"} onClose={closeOverlay} onStartPractice={startDsa} streak={streakDays} />
-      <SettingsModal isOpen={overlay === "settings"} onClose={closeOverlay} />
-      <ProfileModal isOpen={overlay === "profileModal"} onClose={closeOverlay} profile={profile} onUpdateProfile={handleUpdateProfile} />
+      <Suspense fallback={null}>
+        {overlay === "scheduler" && <PrepPlanSchedulerModal isOpen onClose={closeOverlay} onStartPractice={startDsa} />}
+        {overlay === "calendar" && <CalendarModal isOpen onClose={closeOverlay} customEvents={customCalendarEvents} />}
+        {overlay === "addAgenda" && <AddAgendaModal isOpen onClose={closeOverlay} onAddEvent={handleAddAgendaEvent} />}
+        {overlay === "streak" && <PracticeStreakModal isOpen onClose={closeOverlay} onStartPractice={startDsa} />}
+        {overlay === "milestone" && <DailyStreakMilestoneModal isOpen onClose={closeOverlay} onStartPractice={startDsa} streak={streakDays} />}
+        {overlay === "settings" && <SettingsModal isOpen onClose={closeOverlay} />}
+        {overlay === "profileModal" && <ProfileModal isOpen onClose={closeOverlay} profile={profile} onUpdateProfile={handleUpdateProfile} />}
+      </Suspense>
 
       <div className="dashboard-hairline" /><div className="glow-bg-1" /><div className="glow-bg-2" /><div className="glow-bg-3" />
 

@@ -1,42 +1,11 @@
 import React, { useState } from "react";
 import { Flame, Code2, CheckCircle2, Calendar, X, Target, Sparkles, Play } from "lucide-react";
+import { DAILY_PRACTICE_DATA } from "./dashboardData.js";
 import "./PracticeStreakModal.css";
 
-export const DAILY_PRACTICE_DATA = {
-  currentStreak: 12,
-  streakMilestone: 30,
-  today: {
-    questionsCount: 6,
-    goalQuestions: 5,
-    timeSpentMinutes: 105,
-    timeGoalMinutes: 90,
-    categories: [
-      { name: "Algorithms (Sliding Window & DP)", count: 3, time: "55m" },
-      { name: "System Design (Rate Limiter)", count: 1, time: "25m" },
-      { name: "Databases (SQL N-th Salary)", count: 1, time: "15m" },
-      { name: "Behavioral (STAR Method)", count: 1, time: "10m" }
-    ]
-  },
-  weekly: {
-    totalQuestions: 38,
-    totalTimeMinutes: 680,
-    avgTimePerQuestion: "17.8 min",
-    days: [
-      { day: "Mon", date: "Aug 12", questions: 5, time: "1h 20m", minutes: 80, completed: true },
-      { day: "Tue", date: "Aug 13", questions: 6, time: "1h 45m", minutes: 105, completed: true, isToday: true },
-      { day: "Wed", date: "Aug 14", questions: 4, time: "1h 10m", minutes: 70, completed: true },
-      { day: "Thu", date: "Aug 15", questions: 7, time: "2h 05m", minutes: 125, completed: true },
-      { day: "Fri", date: "Aug 16", questions: 5, time: "1h 30m", minutes: 90, completed: true },
-      { day: "Sat", date: "Aug 17", questions: 6, time: "1h 50m", minutes: 110, completed: true },
-      { day: "Sun", date: "Aug 18", questions: 5, time: "1h 40m", minutes: 100, completed: true }
-    ],
-    difficultyBreakdown: {
-      easy: { count: 14, label: "Easy", color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" },
-      medium: { count: 19, label: "Medium", color: "text-amber-400 bg-amber-500/10 border-amber-500/20" },
-      hard: { count: 5, label: "Hard", color: "text-rose-400 bg-rose-500/10 border-rose-500/20" }
-    }
-  }
-};
+export { DAILY_PRACTICE_DATA };
+
+// Practice streak data imported from dashboardData.js
 
 const TABS = [{ id: "overview", label: "Today's Session" }, { id: "history", label: "7-Day Activity Log" }];
 

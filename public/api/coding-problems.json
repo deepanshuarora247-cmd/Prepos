@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "title": "Two Sum",
+    "body": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. You may assume that each input has exactly one solution."
+  },
+  {
+    "id": 2,
+    "title": "Longest Substring Without Repeating Characters",
+    "body": "Given a string s, find the length of the longest contiguous substring without repeating characters using a sliding window."
+  },
+  {
+    "id": 3,
+    "title": "Valid Parentheses",
+    "body": "Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if every open bracket is closed by the same type of bracket in the correct order."
+  },
+  {
+    "id": 4,
+    "title": "Merge Two Sorted Lists",
+    "body": "You are given the heads of two sorted linked lists list1 and list2. Merge the two lists into one sorted list by splicing together their nodes and return its head."
+  },
+  {
+    "id": 5,
+    "title": "Best Time to Buy and Sell Stock",
+    "body": "Given an array prices where prices[i] is the price of a stock on day i, maximize your profit by choosing a single day to buy and a future day to sell."
+  },
+  {
+    "id": 6,
+    "title": "Maximum Subarray",
+    "body": "Given an integer array nums, find the contiguous subarray containing at least one number which has the largest sum and return its sum."
+  },
+  {
+    "id": 7,
+    "title": "Binary Tree Level Order Traversal",
+    "body": "Given the root of a binary tree, return the level order traversal of its nodes' values from left to right, level by level."
+  },
+  {
+    "id": 8,
+    "title": "Kth Largest Element in an Array",
+    "body": "Given an integer array nums and an integer k, return the kth largest element in the array in sorted order without needing a full sort."
+  },
+  {
+    "id": 9,
+    "title": "Number of Islands",
+    "body": "Given an m x n 2D binary grid representing a map of '1's (land) and '0's (water), count and return the total number of separate islands."
+  },
+  {
+    "id": 10,
+    "title": "Coin Change",
+    "body": "You are given an integer array coins representing coin denominations and an integer amount. Return the fewest number of coins needed to make up that amount, or -1 if impossible."
+  },
+  {
+    "id": 11,
+    "title": "LRU Cache",
+    "body": "Design a data structure that follows Least Recently Used (LRU) cache constraints with O(1) average time complexity for both get and put operations."
+  },
+  {
+    "id": 12,
+    "title": "Search in Rotated Sorted Array",
+    "body": "Given a distinct integer array nums sorted in ascending order and possibly rotated at an unknown pivot, find the index of target in O(log n) runtime."
+  }
+]
