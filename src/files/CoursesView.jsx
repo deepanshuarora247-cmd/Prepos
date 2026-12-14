@@ -56,10 +56,8 @@ const FALLBACK_COURSES = [
             id: "les-1-1",
             title: "Fixed vs Dynamic Window Patterns",
             duration: "18 min",
-            type: "video",
+            type: "lesson",
             summary: "Learn when to shrink or expand windows, handling subarray constraints with O(N) complexity.",
-            videoUrl: "https://www.youtube.com/embed/GcT7V3L4DG4",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
             transcript: "In this lesson, we breakdown the fundamental difference between fixed length sliding windows and dynamic sliding windows.",
             theory: `### Sliding Window Strategy
 The Sliding Window pattern is used to perform required operations on a specific window size.
@@ -97,10 +95,8 @@ function maxSubarraySum(arr, k) {
             id: "les-1-2",
             title: "Fruit Into Baskets & At Most K Distinct",
             duration: "24 min",
-            type: "video",
+            type: "lesson",
             summary: "Detailed walkthrough of two-pointer state contraction using hash maps.",
-            videoUrl: "https://www.youtube.com/embed/EXzl7bLzCis",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
             transcript: "We analyze how to maintain at most K unique keys in a Map while moving the right pointer forward.",
             theory: "### At Most K Distinct Pattern\nUse a Map to track key frequencies.",
             quiz: {
@@ -140,10 +136,8 @@ function maxSubarraySum(arr, k) {
             id: "les-2-1",
             title: "Nginx Load Balancing Algorithms",
             duration: "22 min",
-            type: "video",
+            type: "lesson",
             summary: "Study Round Robin, Least Connections, and IP Hash algorithms under real traffic profiles.",
-            videoUrl: "https://www.youtube.com/embed/aKMLgFVxZYk",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
             theory: "### Load Balancer Algorithms\n- Round Robin\n- Least Connections\n- IP Hash"
           }
         ]

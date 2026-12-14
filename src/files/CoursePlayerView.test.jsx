@@ -21,8 +21,6 @@ const MOCK_MULTI_MODULE_COURSE = [
             title: "React Fiber & Reconciliation",
             duration: "15 min",
             summary: "How React schedules and commits updates.",
-            videoUrl: "https://www.youtube.com/embed/demo1",
-            sampleMp4: "https://example.com/v1.mp4",
             transcript: "Fiber transcript text.",
             theory: "### Fiber Notes",
             quiz: {
@@ -43,8 +41,6 @@ const MOCK_MULTI_MODULE_COURSE = [
             title: "Consistent Hashing Rings",
             duration: "20 min",
             summary: "Distribute cache keys with minimal remapping.",
-            videoUrl: "https://www.youtube.com/embed/demo2",
-            sampleMp4: "https://example.com/v2.mp4",
             transcript: "Consistent hashing transcript.",
             theory: "### Consistent Hashing Notes",
             quiz: {
@@ -146,39 +142,18 @@ describe("CoursePlayerView", () => {
     expect(screen.getByRole("button", { name: "Completed" })).toBeInTheDocument();
   });
 
-  // HTML5 video controls (play/pause, mute, speed) and switching to YouTube embed
-  it("toggles between HTML5 Player and YouTube embed and supports play, mute, and speed controls", async () => {
+  // Lesson Overview tab renders transcript and progress tracker without video links or players
+  it("renders Lesson Overview without video players or video links", async () => {
     const { container } = renderPlayer();
     await screen.findByRole("heading", { name: "Fixed vs Dynamic Window Patterns" });
 
-    // <video> has no ARIA role, so query the tag directly
-    const videoEl = container.querySelector("video");
-    expect(videoEl).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lesson Overview" })).toBeInTheDocument();
+    expect(screen.getByText("Lesson Summary & Transcript")).toBeInTheDocument();
+    expect(screen.getByText(/fundamental difference between fixed length sliding windows/i)).toBeInTheDocument();
 
-    // Play and mute buttons only render icons without text labels
-    const [playBtn, muteBtn] = container.querySelectorAll(".player-ctrl-btn");
-    await act(async () => {
-      fireEvent.click(playBtn);
-    });
-    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(playBtn);
-    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(muteBtn);
-    expect(videoEl.muted).toBe(true);
-    fireEvent.click(muteBtn);
-    expect(videoEl.muted).toBe(false);
-
-    const speedBtn = screen.getByRole("button", { name: "1.5x" });
-    fireEvent.click(speedBtn);
-    expect(videoEl.playbackRate).toBe(1.5);
-    expect(speedBtn).toHaveClass("active-speed");
-
-    fireEvent.click(screen.getByRole("button", { name: "YouTube (Embed)" }));
-    const iframe = screen.getByTitle("Fixed vs Dynamic Window Patterns");
-    expect(iframe.tagName).toBe("IFRAME");
-    expect(iframe).toHaveAttribute("src", "https://www.youtube.com/embed/GcT7V3L4DG4");
+    expect(container.querySelector("video")).not.toBeInTheDocument();
+    expect(container.querySelector("iframe")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "YouTube (Embed)" })).not.toBeInTheDocument();
   });
 
   // Notes & Code Snippets tab
