@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense, lazy } from "react";
 import {
   ArrowLeft, BookOpen, Play, Star, Sparkles, Search, Loader2,
   GraduationCap, Globe, ExternalLink, TrendingUp, RefreshCw
 } from "lucide-react";
-import CoursePlayerView from "./CoursePlayerView.jsx";
 import "./CoursesView.css";
+
+const CoursePlayerView = lazy(() => import("./CoursePlayerView.jsx"));
 
 function StreakRing({ value, goal }) {
   const radius = 36;
@@ -293,7 +294,11 @@ export default function CoursesView({ onBackToDashboard }) {
   };
 
   if (activeCourseId) {
-    return <CoursePlayerView courseId={activeCourseId} onBackToCourses={handleBackToCourses} />;
+    return (
+      <Suspense fallback={<div className="courses-loading-container"><Loader2 className="h-8 w-8 animate-spin" /></div>}>
+        <CoursePlayerView courseId={activeCourseId} onBackToCourses={handleBackToCourses} />
+      </Suspense>
+    );
   }
 
   const categories = ["All"];

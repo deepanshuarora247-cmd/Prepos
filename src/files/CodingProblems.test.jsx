@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import CodingProblems from "./CodingProblems";
 
-const API_URL = "https://jsonplaceholder.typicode.com/posts";
+const API_URL = "/api/coding-problems.json";
 
 const SAMPLE_PROBLEMS = [
   {
