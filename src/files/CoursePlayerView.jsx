@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
-  ArrowLeft, BookOpen, Play, Pause, CheckCircle2, Award,
-  FileText, HelpCircle, MessageSquare, Send, Loader2, Check,
-  Volume2, VolumeX, Maximize2
+  ArrowLeft, BookOpen, Play, CheckCircle2, Award,
+  FileText, HelpCircle, MessageSquare, Send, Loader2, Check
 } from "lucide-react";
 import "./CoursePlayerView.css";
 
@@ -30,10 +29,8 @@ const FALLBACK_COURSES = [
             id: "les-1-1",
             title: "Fixed vs Dynamic Window Patterns",
             duration: "18 min",
-            type: "video",
+            type: "lesson",
             summary: "Learn when to shrink or expand windows, handling subarray constraints with O(N) complexity.",
-            videoUrl: "https://www.youtube.com/embed/GcT7V3L4DG4",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
             transcript: "In this lesson, we breakdown the fundamental difference between fixed length sliding windows and dynamic sliding windows.",
             theory: `### Sliding Window Strategy
 The Sliding Window pattern is used to perform required operations on a specific window size.
@@ -71,10 +68,8 @@ function maxSubarraySum(arr, k) {
             id: "les-1-2",
             title: "Fruit Into Baskets & At Most K Distinct",
             duration: "24 min",
-            type: "video",
+            type: "lesson",
             summary: "Detailed walkthrough of two-pointer state contraction using hash maps.",
-            videoUrl: "https://www.youtube.com/embed/EXzl7bLzCis",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
             transcript: "We analyze how to maintain at most K unique keys in a Map while moving the right pointer forward.",
             theory: "### At Most K Distinct Pattern\nUse a Map to track key frequencies.",
             quiz: {
@@ -114,10 +109,8 @@ function maxSubarraySum(arr, k) {
             id: "les-2-1",
             title: "Nginx Load Balancing Algorithms",
             duration: "22 min",
-            type: "video",
+            type: "lesson",
             summary: "Study Round Robin, Least Connections, and IP Hash algorithms under real traffic profiles.",
-            videoUrl: "https://www.youtube.com/embed/aKMLgFVxZYk",
-            sampleMp4: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
             theory: "### Load Balancer Algorithms\n- Round Robin\n- Least Connections\n- IP Hash"
           }
         ]
@@ -127,26 +120,11 @@ function maxSubarraySum(arr, k) {
 ];
 
 const PLAYER_TABS = [
-  { id: "video", label: "Interactive Video Lecture", icon: Play },
+  { id: "overview", label: "Lesson Overview", icon: BookOpen },
   { id: "notes", label: "Notes & Code Snippets", icon: FileText },
   { id: "quiz", label: "API Knowledge Quiz", icon: HelpCircle },
   { id: "ai", label: "AI Course Tutor", icon: MessageSquare }
 ];
-
-const VIDEO_SOURCES = [
-  { id: "iframe", label: "YouTube (Embed)" },
-  { id: "html5", label: "HTML5 Player" }
-];
-
-const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2];
-
-// Format seconds into MM:SS for the video player readout
-function formatTime(seconds) {
-  if (isNaN(seconds)) return "00:00";
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, "0");
-  const remainingSeconds = Math.floor(seconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${remainingSeconds}`;
-}
 
 // Find the active lesson and its parent module title inside a course
 function findLessonInCourse(course, lessonId) {
@@ -182,13 +160,7 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
   const [courseData, setCourseData] = useState(null);
   const [activeLessonId, setActiveLessonId] = useState(null);
   const [completedLessons, setCompletedLessons] = useState([]);
-  const [activeTab, setActiveTab] = useState("video");
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [videoDuration, setVideoDuration] = useState(0);
-  const [isMuted, setIsMuted] = useState(false);
-  const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [videoSourceMode, setVideoSourceMode] = useState("html5");
+  const [activeTab, setActiveTab] = useState("overview");
   const [selectedOption, setSelectedOption] = useState(null);
   const [quizResult, setQuizResult] = useState(null);
   const [chatMessages, setChatMessages] = useState([
@@ -197,9 +169,6 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
   const [aiMessage, setAiMessage] = useState("");
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [showCertificateModal, setShowCertificateModal] = useState(false);
-
-  const videoRef = useRef(null);
-  const containerRef = useRef(null);
 
   useEffect(() => {
     // Load course details from API, or fall back to local data if offline
@@ -261,40 +230,6 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
       const updated = [...completedLessons, activeLessonId];
       setCompletedLessons(updated);
     }
-  };
-
-  const togglePlay = () => {
-    const videoElement = videoRef.current;
-    if (!videoElement) return;
-    if (isPlaying) {
-      videoElement.pause();
-      setIsPlaying(false);
-    } else {
-      videoElement.play().then(() => setIsPlaying(true)).catch((error) => console.error("Play failed:", error));
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (!videoRef.current) return;
-    setCurrentTime(videoRef.current.currentTime);
-    setVideoDuration(videoRef.current.duration);
-  };
-
-  const toggleMute = () => {
-    if (!videoRef.current) return;
-    videoRef.current.muted = !isMuted;
-    setIsMuted(!isMuted);
-  };
-
-  const handleSpeedChange = (speed) => {
-    setPlaybackSpeed(speed);
-    if (videoRef.current) videoRef.current.playbackRate = speed;
-  };
-
-  const toggleFullscreen = () => {
-    if (!containerRef.current) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else containerRef.current.requestFullscreen();
   };
 
   const handleEvaluateQuiz = () => {
@@ -418,87 +353,19 @@ export default function CoursePlayerView({ courseId, onBackToCourses }) {
                 })}
               </div>
 
-              {activeTab === "video" && (
+              {activeTab === "overview" && (
                 <div className="player-tab-body">
-                  <div className="resume-banner-row no-print player-source-bar">
-                    <div className="player-source-group">
-                      <span>Source Mode:</span>
-                      {VIDEO_SOURCES.map((source) => (
-                        <button
-                          key={source.id}
-                          onClick={() => setVideoSourceMode(source.id)}
-                          className={`category-tab player-source-btn ${videoSourceMode === source.id ? "active-source" : ""}`}
-                        >
-                          {source.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="player-video-box-container" ref={containerRef}>
-                    {videoSourceMode === "iframe" ? (
-                      <iframe
-                        src={activeLesson.videoUrl || "https://www.youtube.com/embed/GcT7V3L4DG4"}
-                        title={activeLesson.title}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                        className="player-iframe-media"
-                      />
-                    ) : (
-                      <div className="player-html5-wrapper">
-                        <video
-                          ref={videoRef}
-                          src={activeLesson.sampleMp4 || "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"}
-                          crossOrigin="anonymous"
-                          preload="metadata"
-                          onTimeUpdate={handleTimeUpdate}
-                          onLoadedMetadata={handleTimeUpdate}
-                          onEnded={() => setIsPlaying(false)}
-                          className="player-html5-media"
-                          onClick={togglePlay}
-                        />
-
-                        <div className="player-video-controls-overlay">
-                          <div className="player-video-controls-left">
-                            <button onClick={togglePlay} className="player-ctrl-btn">
-                              {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                            </button>
-                            <button onClick={toggleMute} className="player-ctrl-btn">
-                              {isMuted ? <VolumeX className="h-4 w-4 text-rose-400" /> : <Volume2 className="h-4 w-4" />}
-                            </button>
-                            <span className="player-time-readout">
-                              {formatTime(currentTime)} / {formatTime(videoDuration || 300)}
-                            </span>
-                          </div>
-
-                          <div className="player-video-controls-left">
-                            <div className="player-speed-group">
-                              {PLAYBACK_SPEEDS.map((speed) => (
-                                <button
-                                  key={speed}
-                                  onClick={() => handleSpeedChange(speed)}
-                                  className={`popover-header-badge player-speed-btn ${playbackSpeed === speed ? "active-speed" : ""}`}
-                                >
-                                  {speed}x
-                                </button>
-                              ))}
-                            </div>
-                            <button onClick={toggleFullscreen} className="player-ctrl-btn"><Maximize2 className="h-4 w-4" /></button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
                   <div className="sysdesign-nodes-grid player-video-meta-grid">
                     <div className="practice-streak-card player-meta-card">
-                      <h3 className="behavioral-rewrite-header player-transcript-header"><FileText className="h-4 w-4" /> Lesson Transcript</h3>
-                      <p className="ide-desc-text player-transcript-text">"{activeLesson.transcript}"</p>
+                      <h3 className="behavioral-rewrite-header player-transcript-header"><FileText className="h-4 w-4" /> Lesson Summary & Transcript</h3>
+                      <p className="ide-desc-text player-transcript-text">
+                        {activeLesson.transcript ? `"${activeLesson.transcript}"` : activeLesson.summary}
+                      </p>
                     </div>
                     <div className="practice-streak-card player-meta-card player-progress-card">
                       <div>
                         <h4 className="behavioral-rewrite-header player-progress-header"><CheckCircle2 className="h-4 w-4" /> Progress Tracker</h4>
-                        <p className="ide-example-explanation player-progress-desc">Mark this lesson as watched to update your masterclass progress statistics.</p>
+                        <p className="ide-example-explanation player-progress-desc">Mark this lesson as completed to update your masterclass progress statistics.</p>
                       </div>
                       <button onClick={markLessonCompleted} className="course-card-enroll-btn enrolled player-mark-watched-btn">
                         <Check className="h-3.5 w-3.5" />
